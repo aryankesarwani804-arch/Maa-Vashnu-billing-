@@ -37,9 +37,9 @@ video{width:100%;border-radius:10px;background:#111}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee}
 @media print{
-  body *{visibility:hidden}
-  #printArea,#printArea *{visibility:visible}
-  #printArea{position:absolute;left:0;top:0;width:100%;padding:15px}
+ body *{visibility:hidden}
+ #printArea,#printArea *{visibility:visible}
+ #printArea{position:absolute;left:0;top:0;width:100%;padding:15px}
 }
 </style>
 </head>
@@ -55,6 +55,7 @@ td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee}
 <button onclick="tab('products',this)">Products</button>
 <button onclick="tab('stock',this)">Inventory</button>
 <button onclick="tab('reports',this)">Reports</button>
+<button onclick="tab('udhar',this)">Udhar Khata</button>
 </nav>
 
 <main>
@@ -133,6 +134,16 @@ td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee}
 </div>
 </section>
 
+<section id="udhar">
+<div class="card">
+<h3>📒 Customer Udhar Khata</h3>
+<div class="total" id="udharTotal">₹0.00</div>
+<p class="small">सभी ग्राहकों का कुल बाकी उधार</p>
+<input id="udharSearch" placeholder="ग्राहक का नाम या मोबाइल खोजें..." oninput="renderUdhar()">
+<div id="udharList"></div>
+</div>
+</section>
+
 </main>
 
 <div id="paymentBox" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:15px">
@@ -167,6 +178,7 @@ td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee}
 <script>
 let products=JSON.parse(localStorage.getItem("mv_products")||"[]");
 let bills=JSON.parse(localStorage.getItem("mv_bills")||"[]");
+let udharPayments=JSON.parse(localStorage.getItem("mv_udhar_payments")||"[]");
 let cart=[];
 let scannerStream=null;
 let scannerTimer=null;
@@ -174,6 +186,7 @@ let scannerTimer=null;
 function saveData(){
  localStorage.setItem("mv_products",JSON.stringify(products));
  localStorage.setItem("mv_bills",JSON.stringify(bills));
+ localStorage.setItem("mv_udhar_payments",JSON.stringify(udharPayments));
 }
 function money(n){return "₹"+Number(n||0).toFixed(2)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -186,6 +199,7 @@ function tab(id,btn){
  if(id==="products")renderProducts();
  if(id==="stock")renderStock();
  if(id==="reports")renderReports();
+ if(id==="udhar")renderUdhar();
 }
 
 function saveProduct(){
@@ -232,7 +246,7 @@ function editProduct(id){
 }
 function deleteProduct(id){
  if(confirm("क्या यह सामान हटाना है?")){
- products=products.filter(p=>p.id!==id);saveData();renderProducts();renderStock();
+  products=products.filter(p=>p.id!==id);saveData();renderProducts();renderStock();
  }
 }
 
@@ -319,7 +333,7 @@ function paymentChange(){
  let method=document.getElementById("payMethod").value;
  document.getElementById("cashFields").classList.toggle("hidden",method!=="Cash");
  document.getElementById("customerFields").classList.toggle("hidden",method==="Cash");
- document.getElementById("paymentNote").textContent=method==="UPI"?"ग्राहक का भुगतान अपने UPI App में जाँचकर ही बिल पूरा करें। QR सुविधा अगले चरण में जोड़ेंगे।":method==="Udhar"?"यह रकम ग्राहक के उधार खाते में जुड़ेगी।":"प्राप्त नकद रकम दर्ज करें।";
+ document.getElementById("paymentNote").textContent=method==="UPI"?"ग्राहक का भुगतान अपने UPI App में जाँचकर ही बिल पूरा करें। QR सुविधा अभी उपलब्ध नहीं है।":method==="Udhar"?"यह रकम ग्राहक के उधार खाते में जुड़ेगी।":"प्राप्त नकद रकम दर्ज करें।";
  changeAmount();
 }
 function changeAmount(){
@@ -341,7 +355,10 @@ function finishBill(){
   p.stock-=c.qty;
  }
  bills.push(bill);saveData();
- cart=[];renderCart();closePayment();renderReports();showBill(bill);
+ cart=[];renderCart();closePayment();renderReports();renderUdhar();showBill(bill);
+ document.getElementById("customerName").value="";
+ document.getElementById("customerPhone").value="";
+ document.getElementById("cashGiven").value="";
 }
 function showBill(b){
  let rows=b.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty} ${esc(i.unit)}</td><td>${money(i.price*i.qty)}</td></tr>`).join("");
@@ -386,7 +403,101 @@ function renderReports(){
  <button class="action secondary" onclick="shareBill(${b.id})">WhatsApp Share</button>
  </div>`).join("")||"अभी कोई बिल नहीं बना।";
 }
-renderProducts();renderCart();renderReports();
-</script>
-</body>
-</html>
+
+/* CUSTOMER UDHAR KHATA */
+
+function customerKey(b){
+ let phone=String(b.phone||"").replace(/\D/g,"");
+ return phone?"phone:"+phone:"name:"+String(b.customer||"").trim().toLowerCase();
+}
+
+function getCustomers(){
+ let customers={};
+
+ bills.filter(b=>b.method==="Udhar").forEach(b=>{
+  let key=customerKey(b);
+  if(!customers[key]){
+   customers[key]={key,name:b.customer||"ग्राहक",phone:b.phone||"",credit:0};
+  }
+  customers[key].credit+=Number(b.total||0);
+ });
+
+ udharPayments.forEach(p=>{
+  if(!customers[p.key]){
+   customers[p.key]={key:p.key,name:p.name||"ग्राहक",phone:p.phone||"",credit:0};
+  }
+  customers[p.key].credit-=Number(p.amount||0);
+ });
+
+ return Object.values(customers).map(c=>({...c,balance:Math.max(0,c.credit)}));
+}
+
+function renderUdhar(){
+ let customers=getCustomers();
+ let totalDue=customers.reduce((s,c)=>s+c.balance,0);
+ document.getElementById("udharTotal").textContent=money(totalDue);
+
+ let q=(document.getElementById("udharSearch").value||"").trim().toLowerCase();
+ let filtered=customers.filter(c=>
+  c.name.toLowerCase().includes(q)||String(c.phone).includes(q)
+ );
+
+ document.getElementById("udharList").innerHTML=filtered.length?
+ filtered.map(c=>`
+  <div class="item">
+   <b>${esc(c.name)}</b>
+   <p class="small">${esc(c.phone||"मोबाइल नंबर नहीं")}</p>
+   <p>बाकी उधार: <b class="price">${money(c.balance)}</b></p>
+   ${c.balance>0?
+    `<button class="action" onclick="receiveUdhar('${encodeURIComponent(c.key)}')">💰 पैसे जमा करें</button>`:
+    `<span class="badge">पूरा भुगतान हो गया</span>`
+   }
+   <button class="action secondary" onclick="showUdharHistory('${encodeURIComponent(c.key)}')">लेन-देन की हिस्ट्री</button>
+   <button class="action secondary" onclick="shareUdhar('${encodeURIComponent(c.key)}')">WhatsApp पर खाता भेजें</button>
+  </div>
+ `).join(""):"कोई उधार ग्राहक नहीं मिला।";
+}
+
+function receiveUdhar(encodedKey){
+ let key=decodeURIComponent(encodedKey);
+ let customer=getCustomers().find(c=>c.key===key);
+ if(!customer||customer.balance<=0){alert("इस ग्राहक का कोई बाकी उधार नहीं है");return}
+
+ let amount=prompt("कितने रुपये जमा हुए? बाकी: "+money(customer.balance));
+ if(amount===null)return;
+ amount=Number(amount);
+
+ if(!Number.isFinite(amount)||amount<=0||amount>customer.balance){
+  alert("सही रकम डालें। जमा रकम बाकी उधार से ज्यादा नहीं हो सकती।");
+  return;
+ }
+
+ udharPayments.push({
+  id:Date.now(),
+  key:customer.key,
+  name:customer.name,
+  phone:customer.phone,
+  amount:amount,
+  date:new Date().toISOString()
+ });
+
+ saveData();
+ renderUdhar();
+ alert("जमा रकम सेव हो गई। नया बाकी बैलेंस: "+money(customer.balance-amount));
+}
+
+function showUdharHistory(encodedKey){
+ let key=decodeURIComponent(encodedKey);
+ let oldBills=bills.filter(b=>b.method==="Udhar"&&customerKey(b)===key);
+ let payments=udharPayments.filter(p=>p.key===key);
+ let lines=[];
+
+ oldBills.forEach(b=>{
+  lines.push("उधार: "+money(b.total)+" | "+new Date(b.date).toLocaleString("en-IN"));
+ });
+ payments.forEach(p=>{
+  lines.push("जमा: "+money(p.amount)+" | "+new Date(p.date).toLocaleString("en-IN"));
+ });
+
+ let customer=getCustomers().find(c=>c.key===key);
+ lines.push("बाकी रकम:

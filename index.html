@@ -500,4 +500,39 @@ function showUdharHistory(encodedKey){
  });
 
  let customer=getCustomers().find(c=>c.key===key);
- lines.push("बाकी रकम:
+ 
+ lines.push("बाकी रकम: "+money(customer?customer.balance:0));
+
+ alert(lines.join("\n"));
+}
+
+function shareUdhar(encodedKey){
+ let key=decodeURIComponent(encodedKey);
+ let customer=getCustomers().find(c=>c.key===key);
+ if(!customer)return;
+
+ let oldBills=bills.filter(b=>b.method==="Udhar"&&customerKey(b)===key);
+ let payments=udharPayments.filter(p=>p.key===key);
+
+ let lines=oldBills.map(b=>
+  "Udhar: "+money(b.total)+" ("+new Date(b.date).toLocaleDateString("en-IN")+")"
+ );
+
+ payments.forEach(p=>{
+  lines.push("Jama: "+money(p.amount)+" ("+new Date(p.date).toLocaleDateString("en-IN")+")");
+ });
+
+ let msg="Maa Vaishno General Store\nCustomer: "+customer.name+
+ "\n\n"+lines.join("\n")+
+ "\n\nTotal baki udhar: "+money(customer.balance);
+
+ window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+}
+
+// पहली बार वेबसाइट खुलने पर स्क्रीन तैयार करें
+renderCart();
+renderProducts();
+renderStock();
+renderReports();
+renderUdhar();
+

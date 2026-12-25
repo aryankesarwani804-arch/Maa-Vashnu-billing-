@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b45">
+<title>Maa Vaishno Billing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f4;color:#17251d;font-family:Arial,sans-serif}
+header{background:#176b45;color:white;padding:18px}
+header h2{margin:0 0 5px}
+header p{margin:0;font-size:13px}
+nav{display:flex;overflow:auto;background:white;gap:5px;padding:9px;position:sticky;top:0;z-index:5}
+nav button{white-space:nowrap;background:#e8f2ec;color:#176b45;padding:11px;border:0;border-radius:8px}
+nav button.active{background:#176b45;color:white}
+main{padding:13px;max-width:700px;margin:auto}
+section{display:none}
+section.active{display:block}
+.card{background:white;border-radius:12px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #0000000c}
+h3{margin-top:0}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #d5ded8;border-radius:8px;font-size:15px;background:white}
+button{cursor:pointer}
+.action{width:100%;padding:13px;background:#176b45;color:white;border:0;border-radius:9px;font-size:15px;margin:5px 0}
+.secondary{background:#e8f2ec;color:#176b45}
+.danger{background:#b83232;color:white}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.small{font-size:12px;color:#66736b}
+.item{padding:12px 0;border-bottom:1px solid #e7ece8}
+.price{font-weight:bold;color:#176b45}
+.total{font-size:25px;font-weight:bold;color:#176b45}
+.badge{background:#e8f2ec;padding:5px 8px;border-radius:6px;font-size:12px}
+video{width:100%;border-radius:10px;background:#111}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100%;padding:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🏪 Maa Vaishno Billing</h2>
+<p>Smart Billing & Inventory System</p>
+</header>
+
+<nav>
+<button class="active" onclick="tab('billing',this)">Billing</button>
+<button onclick="tab('products',this)">Products</button>
+<button onclick="tab('stock',this)">Inventory</button>
+<button onclick="tab('reports',this)">Reports</button>
+</nav>
+
+<main>
+
+<section id="billing" class="active">
+<div class="card">
+<h3>🔎 Barcode / Product Search</h3>
+<input id="search" placeholder="नाम या Barcode लिखें..." oninput="searchProducts()">
+<div id="suggestions"></div>
+<button class="action secondary" onclick="startScanner()">📷 Scan Barcode</button>
+<div id="scannerBox" class="hidden">
+<video id="video" autoplay playsinline></video>
+<button class="action danger" onclick="stopScanner()">Scanner बंद करें</button>
+</div>
+</div>
+
+<div class="card">
+<h3>🛒 Current Bill</h3>
+<div id="cart"></div>
+<div class="row">
+<span>कुल रकम</span>
+<span class="total" id="grandTotal">₹0</span>
+</div>
+<button class="action" onclick="checkout()">Payment और Bill बनाएं</button>
+</div>
+</section>
+
+<section id="products">
+<div class="card">
+<h3>➕ नया सामान जोड़ें</h3>
+<label>सामान का नाम</label>
+<input id="pname" placeholder="जैसे चीनी">
+<label>Barcode (खुला सामान हो तो खाली छोड़ें)</label>
+<input id="pbarcode" placeholder="Barcode नंबर">
+<div class="row">
+<div><label>Purchase Rate ₹</label><input id="pcost" type="number" min="0" step="0.01"></div>
+<div><label>Selling Rate ₹</label><input id="psell" type="number" min="0" step="0.01"></div>
+</div>
+<div class="row">
+<div><label>MRP ₹</label><input id="pmrp" type="number" min="0" step="0.01"></div>
+<div><label>Stock मात्रा</label><input id="pstock" type="number" min="0" step="0.001"></div>
+</div>
+<label>Unit</label>
+<select id="punit">
+<option value="पीस">पीस</option>
+<option value="KG">KG</option>
+<option value="ग्राम">ग्राम</option>
+<option value="लीटर">लीटर</option>
+<option value="पैकेट">पैकेट</option>
+</select>
+<button class="action" onclick="saveProduct()">सामान Save करें</button>
+</div>
+<div class="card">
+<h3>📦 Product List</h3>
+<div id="productList"></div>
+</div>
+</section>
+
+<section id="stock">
+<div class="card">
+<h3>📦 Inventory Management</h3>
+<div id="stockList"></div>
+</div>
+</section>
+
+<section id="reports">
+<div class="card">
+<h3>📊 आज का हिसाब</h3>
+<div class="total" id="todaySales">₹0</div>
+<p class="small">आज की कुल बिक्री (उधार सहित)</p>
+<div id="reportDetails"></div>
+</div>
+<div class="card">
+<h3>🧾 पुराने बिल</h3>
+<div id="billHistory"></div>
+</div>
+</section>
+
+</main>
+
+<div id="paymentBox" class="hidden" style="position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:15px">
+<div class="card" style="max-width:450px;margin:30px auto">
+<h3>Payment Details</h3>
+<p>कुल बिल: <b id="payTotal">₹0</b></p>
+<label>Payment तरीका</label>
+<select id="payMethod" onchange="paymentChange()">
+<option value="Cash">Cash</option>
+<option value="UPI">UPI</option>
+<option value="Udhar">Udhar</option>
+</select>
+<div id="cashFields">
+<label>ग्राहक ने कितने रुपये दिए?</label>
+<input id="cashGiven" type="number" placeholder="जैसे 500" oninput="changeAmount()">
+<p>वापस करने हैं: <b id="changeDue">₹0</b></p>
+</div>
+<div id="customerFields" class="hidden">
+<label>ग्राहक का नाम</label>
+<input id="customerName" placeholder="नाम">
+<label>मोबाइल नंबर</label>
+<input id="customerPhone" placeholder="मोबाइल नंबर">
+</div>
+<p id="paymentNote" class="small"></p>
+<button class="action" onclick="finishBill()">बिल पूरा करें</button>
+<button class="action secondary" onclick="closePayment()">वापस जाएँ</button>
+</div>
+</div>
+
+<div id="printArea" class="hidden"></div>
+
+<script>
+let products=JSON.parse(localStorage.getItem("mv_products")||"[]");
+let bills=JSON.parse(localStorage.getItem("mv_bills")||"[]");
+let cart=[];
+let scannerStream=null;
+let scannerTimer=null;
+
+function saveData(){
+ localStorage.setItem("mv_products",JSON.stringify(products));
+ localStorage.setItem("mv_bills",JSON.stringify(bills));
+}
+function money(n){return "₹"+Number(n||0).toFixed(2)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function tab(id,btn){
+ document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ if(id==="products")renderProducts();
+ if(id==="stock")renderStock();
+ if(id==="reports")renderReports();
+}
+
+function saveProduct(){
+ let name=document.getElementById("pname").value.trim();
+ let barcode=document.getElementById("pbarcode").value.trim();
+ let cost=Number(document.getElementById("pcost").value);
+ let sell=Number(document.getElementById("psell").value);
+ let mrp=Number(document.getElementById("pmrp").value);
+ let stock=Number(document.getElementById("pstock").value);
+ let unit=document.getElementById("punit").value;
+ if(!name||!Number.isFinite(sell)||sell<0||!Number.isFinite(cost)||cost<0||!Number.isFinite(stock)||stock<0){
+  alert("नाम, सही खरीद रेट, बिक्री रेट और स्टॉक भरें");return;
+ }
+ if(barcode && products.some(p=>p.barcode===barcode)){
+  alert("यह Barcode पहले से मौजूद है");return;
+ }
+ products.push({id:Date.now(),name,barcode,cost,sell,mrp,stock,unit});
+ saveData();
+ ["pname","pbarcode","pcost","psell","pmrp","pstock"].forEach(id=>document.getElementById(id).value="");
+ renderProducts();
+ alert("सामान सेव हो गया");
+}
+
+function renderProducts(){
+ let box=document.getElementById("productList");
+ box.innerHTML=products.length?products.map(p=>`
+ <div class="item">
+ <b>${esc(p.name)}</b> <span class="badge">${esc(p.unit)}</span>
+ <p class="small">Barcode: ${esc(p.barcode||"नहीं है")}</p>
+ <p>खरीद: ${money(p.cost)} | बिक्री: <b>${money(p.sell)}</b> | MRP: ${money(p.mrp)}</p>
+ <p class="small">स्टॉक: ${p.stock}</p>
+ <button class="action secondary" onclick="editProduct(${p.id})">रेट / स्टॉक बदलें</button>
+ <button class="action danger" onclick="deleteProduct(${p.id})">हटाएँ</button>
+ </div>`).join(""):"अभी कोई सामान नहीं जोड़ा गया।";
+}
+function editProduct(id){
+ let p=products.find(x=>x.id===id);if(!p)return;
+ let sell=prompt("नया Selling Rate",p.sell);if(sell===null)return;
+ let cost=prompt("नया Purchase Rate",p.cost);if(cost===null)return;
+ let stock=prompt("मौजूदा Stock",p.stock);if(stock===null)return;
+ if(!Number.isFinite(Number(sell))||Number(sell)<0||!Number.isFinite(Number(cost))||Number(cost)<0||!Number.isFinite(Number(stock))||Number(stock)<0){alert("गलत संख्या");return}
+ p.sell=Number(sell);p.cost=Number(cost);p.stock=Number(stock);
+ saveData();renderProducts();renderStock();
+}
+function deleteProduct(id){
+ if(confirm("क्या यह सामान हटाना है?")){
+ products=products.filter(p=>p.id!==id);saveData();renderProducts();renderStock();
+ }
+}
+
+function searchProducts(){
+ let q=document.getElementById("search").value.trim().toLowerCase();
+ let found=products.filter(p=>p.name.toLowerCase().includes(q)||(p.barcode||"").includes(q));
+ document.getElementById("suggestions").innerHTML=q?found.map(p=>`
+ <div class="item">
+ <b>${esc(p.name)}</b> — ${money(p.sell)} / ${esc(p.unit)}
+ <button class="action secondary" onclick="addCart(${p.id})">बिल में जोड़ें</button>
+ </div>`).join(""):"";
+}
+function addCart(id){
+ let p=products.find(x=>x.id===id);if(!p)return;
+ let c=cart.find(x=>x.id===id);
+ if(c)c.qty+=1;else cart.push({id:p.id,name:p.name,price:p.sell,qty:1,unit:p.unit});
+ renderCart();
+}
+function renderCart(){
+ document.getElementById("cart").innerHTML=cart.length?cart.map((c,i)=>`
+ <div class="item">
+ <b>${esc(c.name)}</b> — ${money(c.price)} / ${esc(c.unit)}
+ <div class="row">
+ <input type="number" min="0.001" step="0.001" value="${c.qty}" onchange="setQty(${i},this.value)">
+ <span>${money(c.qty*c.price)}</span>
+ <button class="danger" onclick="removeCart(${i})">हटाएँ</button>
+ </div>
+ </div>`).join(""):"अभी बिल खाली है।";
+ document.getElementById("grandTotal").textContent=money(total());
+}
+function setQty(i,v){
+ let q=Number(v);
+ if(!Number.isFinite(q)||q<=0){alert("सही मात्रा डालें");renderCart();return}
+ cart[i].qty=q;renderCart();
+}
+function removeCart(i){cart.splice(i,1);renderCart()}
+function total(){return cart.reduce((s,c)=>s+c.price*c.qty,0)}
+
+function startScanner(){
+ if(!("BarcodeDetector" in window)){
+  alert("इस Browser में Barcode Scanner उपलब्ध नहीं है। Search Box में Barcode नंबर टाइप करें।");return;
+ }
+ let box=document.getElementById("scannerBox");
+ box.classList.remove("hidden");
+ navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(stream=>{
+  scannerStream=stream;
+  let video=document.getElementById("video");
+  video.srcObject=stream;
+  video.play();
+  const detector=new BarcodeDetector();
+  scannerTimer=setInterval(async()=>{
+   if(video.readyState<2)return;
+   try{
+    let codes=await detector.detect(video);
+    if(codes.length){
+     let code=codes[0].rawValue;
+     let p=products.find(x=>x.barcode===code);
+     if(p){addCart(p.id);document.getElementById("search").value="";stopScanner();}
+     else{alert("यह Barcode Product List में नहीं मिला: "+code);stopScanner();}
+    }
+   }catch(e){}
+  },500);
+ }).catch(()=>alert("Camera Permission दें और HTTPS वेबसाइट इस्तेमाल करें"));
+}
+function stopScanner(){
+ if(scannerTimer)clearInterval(scannerTimer);
+ if(scannerStream)scannerStream.getTracks().forEach(t=>t.stop());
+ scannerStream=null;
+ document.getElementById("scannerBox").classList.add("hidden");
+}
+
+function checkout(){
+ if(!cart.length){alert("पहले सामान जोड़ें");return}
+ for(let c of cart){
+  let p=products.find(x=>x.id===c.id);
+  if(!p||p.stock<c.qty){alert(c.name+" का पर्याप्त स्टॉक नहीं है");return}
+ }
+ document.getElementById("payTotal").textContent=money(total());
+ document.getElementById("paymentBox").classList.remove("hidden");
+ paymentChange();
+}
+function closePayment(){document.getElementById("paymentBox").classList.add("hidden")}
+function paymentChange(){
+ let method=document.getElementById("payMethod").value;
+ document.getElementById("cashFields").classList.toggle("hidden",method!=="Cash");
+ document.getElementById("customerFields").classList.toggle("hidden",method==="Cash");
+ document.getElementById("paymentNote").textContent=method==="UPI"?"ग्राहक का भुगतान अपने UPI App में जाँचकर ही बिल पूरा करें। QR सुविधा अगले चरण में जोड़ेंगे।":method==="Udhar"?"यह रकम ग्राहक के उधार खाते में जुड़ेगी।":"प्राप्त नकद रकम दर्ज करें।";
+ changeAmount();
+}
+function changeAmount(){
+ let due=Number(document.getElementById("cashGiven").value||0)-total();
+ document.getElementById("changeDue").textContent=money(Math.max(0,due));
+}
+function finishBill(){
+ let method=document.getElementById("payMethod").value;
+ let sum=total();
+ let given=Number(document.getElementById("cashGiven").value||0);
+ let name=document.getElementById("customerName").value.trim();
+ let phone=document.getElementById("customerPhone").value.trim();
+ if(method==="Cash"&&given<sum){alert("मिली हुई रकम बिल से कम है");return}
+ if(method==="Udhar"&&!name){alert("उधार के लिए ग्राहक का नाम जरूरी है");return}
+ if(method==="UPI"&&!confirm("क्या आपने UPI भुगतान सफल होने की पुष्टि कर ली है?"))return;
+ let bill={id:Date.now(),date:new Date().toISOString(),items:cart.map(c=>({...c})),total:sum,method,given:method==="Cash"?given:sum,customer:name,phone,change:method==="Cash"?given-sum:0};
+ for(let c of cart){
+  let p=products.find(x=>x.id===c.id);
+  p.stock-=c.qty;
+ }
+ bills.push(bill);saveData();
+ cart=[];renderCart();closePayment();renderReports();showBill(bill);
+}
+function showBill(b){
+ let rows=b.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty} ${esc(i.unit)}</td><td>${money(i.price*i.qty)}</td></tr>`).join("");
+ let area=document.getElementById("printArea");
+ area.classList.remove("hidden");
+ area.innerHTML=`<h2 style="text-align:center">Maa Vaishno General Store</h2>
+ <p style="text-align:center">Customer Bill</p>
+ <p>Bill No: ${b.id}<br>Date: ${new Date(b.date).toLocaleString("en-IN")}<br>Customer: ${esc(b.customer||"Walk-in")}</p>
+ <table><tr><th>सामान</th><th>मात्रा</th><th>कीमत</th></tr>${rows}</table>
+ <h3>Total: ${money(b.total)}</h3>
+ <p>Payment: ${esc(b.method)}</p>
+ ${b.method==="Cash"?"<p>Received: "+money(b.given)+"<br>Change: "+money(b.change)+"</p>":""}
+ <p style="text-align:center">धन्यवाद! फिर आइए।</p>
+ <button onclick="window.print()">Print Bill</button>
+ <button onclick="shareBill(${b.id})">WhatsApp Share</button>`;
+}
+function shareBill(id){
+ let b=bills.find(x=>x.id===id);if(!b)return;
+ let lines=b.items.map(i=>`${i.name} x ${i.qty} = ${money(i.qty*i.price)}`).join("\n");
+ let msg=`Maa Vaishno General Store\nBill No: ${b.id}\n${lines}\nTotal: ${money(b.total)}\nPayment: ${b.method}\nDhanyavaad!`;
+ let url="https://wa.me/"+(b.phone?b.phone.replace(/\D/g,""):"")+"?text="+encodeURIComponent(msg);
+ window.open(url,"_blank");
+}
+function renderStock(){
+ document.getElementById("stockList").innerHTML=products.map(p=>`
+ <div class="item"><b>${esc(p.name)}</b><p>स्टॉक: ${p.stock} ${esc(p.unit)}</p>
+ <p class="small">Selling Rate: ${money(p.sell)}</p></div>`).join("")||"कोई सामान नहीं।";
+}
+function renderReports(){
+ let today=new Date().toDateString();
+ let daily=bills.filter(b=>new Date(b.date).toDateString()===today);
+ let sum=daily.reduce((a,b)=>a+b.total,0);
+ document.getElementById("todaySales").textContent=money(sum);
+ let cash=daily.filter(b=>b.method==="Cash").reduce((a,b)=>a+b.total,0);
+ let upi=daily.filter(b=>b.method==="UPI").reduce((a,b)=>a+b.total,0);
+ let udhar=daily.filter(b=>b.method==="Udhar").reduce((a,b)=>a+b.total,0);
+ document.getElementById("reportDetails").innerHTML=`Cash: ${money(cash)}<br>UPI: ${money(upi)}<br>Udhar: ${money(udhar)}<br>Total Bills: ${daily.length}`;
+ document.getElementById("billHistory").innerHTML=bills.slice().reverse().map(b=>`
+ <div class="item">Bill #${b.id}<br>${new Date(b.date).toLocaleString("en-IN")}<br>
+ ${money(b.total)} — ${esc(b.method)}
+ <button class="action secondary" onclick="showBill(bills.find(x=>x.id===${b.id}))">बिल देखें / Print</button>
+ <button class="action secondary" onclick="shareBill(${b.id})">WhatsApp Share</button>
+ </div>`).join("")||"अभी कोई बिल नहीं बना।";
+}
+renderProducts();renderCart();renderReports();
+</script>
+</body>
+</html>

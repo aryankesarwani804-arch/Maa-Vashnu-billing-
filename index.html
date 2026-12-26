@@ -44,7 +44,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 5px;b
 <div class="panel">
 <h2>नया बिल</h2>
 <div class="grid">
-<div class="full"><label>प्रोडक्ट खोजें / बारकोड</label><input id="searchProduct" placeholder="नाम या बारकोड लिखें..." oninput="renderProductChoices()"></div>
+<div class="full"><label>प्रोडक्ट खोजें / बारकोड</label>
+<input id="searchProduct" placeholder="नाम या बारकोड लिखें..." oninput="renderProductChoices()">
+<div class="row" style="margin-top:8px"><button class="secondary" type="button" onclick="startBarcodeScan()">📷 कैमरे से बारकोड स्कैन करें</button><button class="secondary" type="button" onclick="stopBarcodeScan()">स्कैन बंद करें</button></div>
+<div id="scannerBox" class="hidden"><video id="barcodeVideo" playsinline style="width:100%;max-height:260px;background:#111;border-radius:8px;margin-top:8px"></video><p id="scannerMessage" class="muted">कैमरे को बारकोड की तरफ रखें।</p></div>
+</div>
 <div class="full" id="productChoices"></div>
 <div><label>चुना हुआ सामान</label><select id="billProduct" onchange="updateWeightOptions()"><option value="">प्रोडक्ट चुनें</option></select></div>
 <div><label>वजन / मात्रा</label><select id="billWeight" onchange="updateLineAmount()">
@@ -114,6 +118,42 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 function showTab(id){document.querySelectorAll('.tab').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));refresh();}
 function refresh(){fillProductSelects();renderProductList();renderStock();renderReports();renderKhata();renderCart();}
 function fillProductSelects(){let opts='<option value="">प्रोडक्ट चुनें</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');document.getElementById('billProduct').innerHTML=opts;document.getElementById('purchaseProduct').innerHTML=opts;document.getElementById('khataCustomer').innerHTML='<option value="">ग्राहक चुनें</option>'+db.khata.map(k=>`<option value="${esc(k.name)}">${esc(k.name)} — बाकी ${money(k.balance)}</option>`).join('');}
+
+let barcodeStream=null,barcodeTimer=null,barcodeDetector=null;
+async function startBarcodeScan(){
+  const box=document.getElementById('scannerBox'),video=document.getElementById('barcodeVideo'),msg=document.getElementById('scannerMessage');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='इस ब्राउज़र में कैमरा उपलब्ध नहीं है। Chrome में वेबसाइट खोलकर अनुमति दें।';box.classList.remove('hidden');return;}
+  if(!('BarcodeDetector' in window)){msg.textContent='इस ब्राउज़र में कैमरा बारकोड स्कैन सुविधा समर्थित नहीं है। नीचे बारकोड नंबर खुद लिखें।';box.classList.remove('hidden');return;}
+  try{
+    barcodeDetector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
+    barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    video.srcObject=barcodeStream;box.classList.remove('hidden');await video.play();msg.textContent='कैमरे को बारकोड पर स्थिर रखें…';
+    const scan=async()=>{
+      if(!barcodeStream)return;
+      try{
+        const codes=await barcodeDetector.detect(video);
+        if(codes&&codes.length){
+          const code=codes[0].rawValue;
+          document.getElementById('searchProduct').value=code;
+          renderProductChoices();
+          const match=db.products.find(p=>(p.barcode||'').trim()===code.trim());
+          if(match){chooseProduct(match.id);msg.textContent='मिल गया: '+match.name;stopBarcodeScan(false);}
+          else{msg.textContent='बारकोड '+code+' मिला, लेकिन यह प्रोडक्ट सेव नहीं है। Products में इसी बारकोड से प्रोडक्ट जोड़ें।';}
+          return;
+        }
+      }catch(e){}
+      barcodeTimer=setTimeout(scan,250);
+    };
+    scan();
+  }catch(err){msg.textContent='कैमरा नहीं खुला। ब्राउज़र में Camera permission Allow करें और HTTPS लिंक इस्तेमाल करें।';box.classList.remove('hidden');}
+}
+function stopBarcodeScan(hide=true){
+  if(barcodeTimer){clearTimeout(barcodeTimer);barcodeTimer=null;}
+  if(barcodeStream){barcodeStream.getTracks().forEach(t=>t.stop());barcodeStream=null;}
+  const video=document.getElementById('barcodeVideo');if(video)video.srcObject=null;
+  if(hide)document.getElementById('scannerBox').classList.add('hidden');
+}
+
 function renderProductChoices(){let q=document.getElementById('searchProduct').value.trim().toLowerCase();let found=db.products.filter(p=>p.name.toLowerCase().includes(q)||(p.barcode||'').includes(q));document.getElementById('productChoices').innerHTML=found.slice(0,8).map(p=>`<button class="secondary" style="margin:3px" onclick="chooseProduct('${p.id}')">${esc(p.name)} — ${money(p.price)}/${p.unit==='kg'?'kg':p.unit}</button>`).join('');}
 function chooseProduct(id){document.getElementById('billProduct').value=id;updateWeightOptions();}
 function updateWeightOptions(){let id=document.getElementById('billProduct').value,p=db.products.find(x=>x.id===id);document.getElementById('billRate').value=p?p.price:'';let kg=p&&p.unit==='kg';document.getElementById('billWeight').innerHTML=kg?'<option value="0.1">100 ग्राम</option><option value="0.25">250 ग्राम (1 पाव)</option><option value="0.5">500 ग्राम</option><option value="0.75">750 ग्राम</option><option value="1" selected>1 किलो</option><option value="2">2 किलो</option><option value="5">5 किलो</option><option value="custom">अपना वजन डालें</option>':'<option value="1">1 यूनिट</option><option value="2">2 यूनिट</option><option value="5">5 यूनिट</option><option value="10">10 यूनिट</option><option value="custom">अपनी मात्रा डालें</option>';document.getElementById('customQtyWrap').classList.add('hidden');updateLineAmount();}
@@ -132,12 +172,4 @@ function editProduct(id){let p=db.products.find(x=>x.id===id);let v=prompt('न�
 function deleteProduct(id){if(!confirm('यह प्रोडक्ट हटाना है?'))return;db.products=db.products.filter(p=>p.id!==id);save();refresh();}
 function renderStock(){let el=document.getElementById('stockList');if(!el)return;el.innerHTML=db.products.length?'<table><tr><th>सामान</th><th>स्टॉक</th><th>यूनिट</th></tr>'+db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.stock}</td><td>${p.unit}</td></tr>`).join('')+'</table>':'<p class="muted">पहले प्रोडक्ट जोड़ें।</p>'}
 function addStock(){let p=db.products.find(x=>x.id===document.getElementById('purchaseProduct').value),q=Number(document.getElementById('purchaseQty').value),c=Number(document.getElementById('purchaseCost').value);if(!p||!(q>0))return alert('प्रोडक्ट और मात्रा भरें');p.stock+=q;if(c>=0&&document.getElementById('purchaseCost').value)p.cost=c;save();document.getElementById('purchaseQty').value='';document.getElementById('purchaseCost').value='';refresh();alert('स्टॉक जोड़ दिया गया');}
-function renderReports(){let el=document.getElementById('reportArea');if(!el)return;let bills=db.bills.filter(b=>b.day===today()),sum=k=>bills.filter(b=>b.payment===k).reduce((s,b)=>s+b.total,0),total=bills.reduce((s,b)=>s+b.total,0);el.innerHTML=`<p>आज के बिल: <b>${bills.length}</b></p><p>कुल बिक्री: <b>${money(total)}</b></p><p>Cash: ${money(sum('Cash'))} | UPI: ${money(sum('UPI'))} | Udhar: ${money(sum('Udhar'))}</p>`;document.getElementById('billHistory').innerHTML=db.bills.slice().reverse().slice(0,30).map(b=>`<div class="item">बिल #${b.id} — ${new Date(b.date).toLocaleString('hi-IN')}<br><b>${money(b.total)}</b> · ${esc(b.payment)} ${b.customer?'· '+esc(b.customer):''}<br><button class="secondary" onclick="reopenBill(${b.id})">बिल देखें / प्रिंट</button></div>`).join('')||'<p class="muted">अभी कोई बिल नहीं।</p>'}
-function reopenBill(id){let b=db.bills.find(x=>x.id===id);if(b){showTab('billing');showBill(b);}}
-function renderKhata(){let el=document.getElementById('khataArea');if(!el)return;el.innerHTML=db.khata.length?db.khata.map((k,i)=>`<div class="item"><b>${esc(k.name)}</b><p>बाकी उधार: <b>${money(k.balance)}</b></p><button class="secondary" onclick="shareKhata(${i})">WhatsApp पर खाता भेजें</button></div>`).join(''):'<p class="muted">अभी कोई उधार खाता नहीं। बिलिंग में पेमेंट Udhar चुनकर खाता बनेगा।</p>'}
-function receivePayment(){let name=document.getElementById('khataCustomer').value,amount=Number(document.getElementById('khataPayment').value),k=db.khata.find(x=>x.name===name);if(!k||!(amount>0))return alert('ग्राहक और सही रकम चुनें');k.balance=Math.max(0,k.balance-amount);k.history.push({date:new Date().toISOString(),type:'जमा',amount});save();document.getElementById('khataPayment').value='';refresh();alert('पेमेंट दर्ज हो गई');}
-function shareKhata(i){let k=db.khata[i];let msg=`Maa Vashnu General Store%0Aग्राहक: ${encodeURIComponent(k.name)}%0Aबाकी उधार: ${encodeURIComponent(money(k.balance))}`;window.open('https://wa.me/?text='+msg,'_blank');}
-refresh();
-</script>
-</body>
-</html>
+function renderReports(){let el=document.getElementById('reportArea');if(!el)return;let bills=db.bills.filter(b=>b.day===today()),sum=k=>bills.filter(b=>b.payment===k).reduce((s,b)=>s+b.total,0),total=bills.reduce((s,b)=>s+b.total,0);el.innerHTML=`<p>आज के बिल: <b>${bills.length}</b></p><p>कुल बिक्री: <b>${money(total)}</b></p><p>Cash: ${money(sum('Cash'))} | UPI: ${money(sum('UPI'))} | Udhar: ${money(sum('Udhar'))}</p>`;document.getElementById('billHistory').innerHTML=db.bills.slice().reverse().slice(0,30).map(b=>`<div class="item">बिल #${b.id} — ${new Date(b.date).toLocaleString('hi-IN')}<br><b>${money(b.total)}</b> · ${esc(b.payment)} 

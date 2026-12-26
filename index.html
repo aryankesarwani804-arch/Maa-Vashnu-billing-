@@ -148,7 +148,13 @@ button{cursor:pointer}
 </section>
 
 <section id="inventory">
-<div class="card"><h3>स्टॉक और Expiry</h3><div id="inventoryList"></div></div>
+<div class="card">
+<h3>स्टॉक और Expiry</h3>
+<input id="inventorySearch" type="search"
+placeholder="🔍 Inventory में प्रोडक्ट खोजें..."
+oninput="renderInventory()">
+<div id="inventoryList"></div>
+</div>
 <div class="card">
 <h3>स्टॉक अपडेट</h3>
 <select id="stockProduct"></select>
@@ -291,14 +297,13 @@ function presets(p){
  <option value="custom">Custom मात्रा लिखें</option>`;
 }
 
-/* CUSTOM TEXT QUANTITY: accepts 750 gram, 0.75 kg, 500 ml, 1.5 litre */
+/* CUSTOM TEXT QUANTITY */
 function parseCustomQuantity(text,unit){
  let s=String(text||"").trim().toLowerCase().replace(/,/g,".");
  let match=s.match(/^(\d+(?:\.\d+)?)\s*([a-z]*)$/);
  if(!match)return null;
  let n=Number(match[1]),u=match[2];
  if(!Number.isFinite(n)||n<=0)return null;
-
  if(unit==="Kg"){
   if(!u||u==="kg"||u==="kgs"||u==="kilo"||u==="kilos")return n;
   if(["g","gm","gram","grams"].includes(u))return n/1000;
@@ -322,11 +327,8 @@ function parseCustomQuantity(text,unit){
 }
 function quantityChoice(i,v){
  let c=cart[i];if(!c)return;
- if(v==="custom"){
-  c.custom=true;c.customText="";c.qty=0;
- }else{
-  c.custom=false;c.customText="";c.qty=Number(v);
- }
+ if(v==="custom"){c.custom=true;c.customText="";c.qty=0}
+ else{c.custom=false;c.customText="";c.qty=Number(v)}
  renderCart();
 }
 function customQty(i,v){
@@ -443,24 +445,44 @@ function shareBill(){
  let ph=(b.mobile||"").replace(/\D/g,"");
  window.open("https://wa.me/"+(ph.length===10?"91"+ph:ph)+"?text="+encodeURIComponent(msg),"_blank");
 }
+
+/* INVENTORY SEARCH ADDED */
 function renderInventory(){
- E("inventoryList").innerHTML=db.products.map(p=>{
+ let q=(E("inventorySearch")?.value||"").trim().toLowerCase();
+
+ let filtered=db.products.filter(p=>
+  (p.name+" "+p.barcode+" "+p.category).toLowerCase().includes(q)
+ );
+
+ E("inventoryList").innerHTML=filtered.map(p=>{
   let expired=p.expiry&&new Date(p.expiry+"T23:59:59")<new Date();
   let near=p.expiry&&!expired&&(new Date(p.expiry)-new Date())/86400000<=30;
   return `<div class="item"><b>${safe(p.name)}</b><br>स्टॉक ${p.stock} ${p.unit} | कम स्टॉक सीमा ${p.min}<br>
   Expiry: ${p.expiry||"नहीं डाली"}
   ${p.stock<=p.min?'<b style="color:red"> — कम स्टॉक!</b>':""}
-  ${expired?'<b style="color:red"> — Expired!</b>':near?'<b style="color:#e07800"> — Expiry पास!</b>':""}</div>`;
- }).join("")||"कोई प्रोडक्ट नहीं।";
- E("stockProduct").innerHTML=db.products.map(p=>`<option value="${p.id}">${safe(p.name)} (${p.unit})</option>`).join("");
+  ${expired?'<b style="color:red"> — Expired!</b>':near?'<b style="color:#e07800"> — Expiry पास!</b>':""}
+  </div>`;
+ }).join("")||"कोई प्रोडक्ट नहीं मिला।";
+
+ E("stockProduct").innerHTML=db.products.map(p=>
+  `<option value="${p.id}">${safe(p.name)} (${p.unit})</option>`
+ ).join("");
 }
+
 function changeStock(){
  let p=db.products.find(x=>x.id===E("stockProduct").value),q=+E("stockQty").value;
  if(!p||q<=0)return alert("सही प्रोडक्ट और मात्रा चुनें।");
  if(E("stockAction").value==="in")p.stock+=q;
- else{if(q>p.stock)return alert("स्टॉक इतना नहीं है।");p.stock-=q}
- save();E("stockQty").value="";renderAll();alert("स्टॉक अपडेट हो गया।");
+ else{
+  if(q>p.stock)return alert("स्टॉक इतना नहीं है।");
+  p.stock-=q;
+ }
+ save();
+ E("stockQty").value="";
+ renderAll();
+ alert("स्टॉक अपडेट हो गया।");
 }
+
 function customerBalances(){
  let map={};
  db.payments.forEach(p=>{
@@ -470,6 +492,7 @@ function customerBalances(){
  });
  return map;
 }
+
 function renderKhata(){
  let q=(E("khataSearch")?.value||"").toLowerCase(),map=customerBalances();
  let arr=Object.entries(map).filter(([k,c])=>(c.name+" "+c.mobile).toLowerCase().includes(q)&&c.due>.001);
@@ -477,14 +500,19 @@ function renderKhata(){
  E("repayCustomer").innerHTML=arr.map(([k,c])=>`<option value="${safe(k)}">${safe(c.name)} — ₹${fmt(c.due)}</option>`).join("");
  E("paymentHistory").innerHTML=db.payments.slice().reverse().map(p=>`<div class="item">${safe(p.customer)} — ₹${fmt(p.amount)} — ${p.type==="repayment"?"जमा ("+safe(p.mode)+")":"उधार"}<br><span class="small">${new Date(p.date).toLocaleString()}</span></div>`).join("")||"अभी कोई हिस्ट्री नहीं।";
 }
+
 function repay(){
  let k=E("repayCustomer").value,amount=+E("repayAmount").value;
  if(!k||amount<=0)return alert("ग्राहक और रकम चुनें।");
  let c=customerBalances()[k];
  if(!c||amount>c.due+.001)return alert("जमा रकम बकाया से ज्यादा है।");
  db.payments.push({id:uid(),customer:c.name,mobile:c.mobile,type:"repayment",amount,mode:E("repayMode").value,date:new Date().toISOString()});
- save();E("repayAmount").value="";renderAll();alert("किस्त जमा हो गई।");
+ save();
+ E("repayAmount").value="";
+ renderAll();
+ alert("किस्त जमा हो गई।");
 }
+
 function renderReports(){
  let today=new Date().toDateString(),m=new Date().getMonth(),y=new Date().getFullYear();
  let td=db.bills.filter(b=>new Date(b.date).toDateString()===today);
@@ -495,28 +523,47 @@ function renderReports(){
  इस महीने के बिल: ${mo.length}<br>इस महीने की बिक्री ₹${fmt(sum(mo))}<hr>कुल उधार बाकी ₹${fmt(due)}`;
  E("billHistory").innerHTML=db.bills.slice().reverse().map(b=>`<div class="item">Bill #${b.number} — ${safe(b.customer)}<br>₹${fmt(b.total)} | उधार ₹${fmt(b.due)}<br>${new Date(b.date).toLocaleString()}</div>`).join("")||"अभी कोई बिल नहीं।";
 }
-function renderAll(){renderProducts();renderInventory();renderKhata();renderReports()}
+
+function renderAll(){
+ renderProducts();
+ renderInventory();
+ renderKhata();
+ renderReports();
+}
+
 async function scan(target){
  if(!("BarcodeDetector" in window))return alert("इस ब्राउज़र में Barcode Scanner उपलब्ध नहीं है। Chrome में कोशिश करें या नंबर खुद डालें।");
  let stream,video,cancel;
  try{
   let detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]});
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
-  video=document.createElement("video");video.setAttribute("playsinline","");
+  video=document.createElement("video");
+  video.setAttribute("playsinline","");
   video.style.cssText="position:fixed;z-index:50;inset:12% 5%;width:90%;height:65%;background:#000;object-fit:contain";
-  document.body.appendChild(video);video.srcObject=stream;await video.play();
-  cancel=document.createElement("button");cancel.textContent="Scanner बंद करें";cancel.className="btn red";
-  cancel.style.cssText="position:fixed;z-index:51;top:82%;left:25%;width:50%";document.body.appendChild(cancel);
+  document.body.appendChild(video);
+  video.srcObject=stream;
+  await video.play();
+  cancel=document.createElement("button");
+  cancel.textContent="Scanner बंद करें";
+  cancel.className="btn red";
+  cancel.style.cssText="position:fixed;z-index:51;top:82%;left:25%;width:50%";
+  document.body.appendChild(cancel);
   let stop=()=>{stream.getTracks().forEach(t=>t.stop());video.remove();cancel.remove()};
   cancel.onclick=stop;
+
   async function run(){
    if(!video.isConnected)return;
    try{
     let codes=await detector.detect(video);
     if(codes.length){
-     let code=codes[0].rawValue;E(target).value=code;stop();
+     let code=codes[0].rawValue;
+     E(target).value=code;
+     stop();
      if(target==="billSearch")searchBill();
-     if(target==="pBarcode"){let p=db.products.find(x=>x.barcode===code);if(p){editProduct(p.id);alert("मौजूदा प्रोडक्ट मिला।")}}
+     if(target==="pBarcode"){
+      let p=db.products.find(x=>x.barcode===code);
+      if(p){editProduct(p.id);alert("मौजूदा प्रोडक्ट मिला।")}
+     }
      return;
     }
    }catch(e){}
@@ -525,28 +572,47 @@ async function scan(target){
   run();
  }catch(e){
   if(stream)stream.getTracks().forEach(t=>t.stop());
-  video?.remove();cancel?.remove();alert("कैमरा परमिशन दें और वेबसाइट HTTPS पर खोलें।");
+  video?.remove();
+  cancel?.remove();
+  alert("कैमरा परमिशन दें और वेबसाइट HTTPS पर खोलें।");
  }
 }
+
 function backup(){
  let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
- let a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download="maa-vashnu-backup.json";a.click();URL.revokeObjectURL(a.href);
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="maa-vashnu-backup.json";
+ a.click();
+ URL.revokeObjectURL(a.href);
 }
+
 function restore(){
- let f=E("restoreFile").files[0];if(!f)return alert("Backup फाइल चुनें।");
+ let f=E("restoreFile").files[0];
+ if(!f)return alert("Backup फाइल चुनें।");
  let r=new FileReader();
  r.onload=()=>{
   try{
    let d=JSON.parse(r.result);
    if(!d.products||!d.bills||!d.payments)throw Error();
    if(!confirm("मौजूदा डेटा बदल जाएगा। जारी रखें?"))return;
-   db=d;save();load();renderAll();renderCart();alert("Backup Restore हो गया।");
-  }catch(e){alert("Backup फाइल सही नहीं है।")}
+   db=d;
+   save();
+   load();
+   renderAll();
+   renderCart();
+   alert("Backup Restore हो गया।");
+  }catch(e){
+   alert("Backup फाइल सही नहीं है।");
+  }
  };
  r.readAsText(f);
 }
-load();renderAll();renderCart();modeChange();
+
+load();
+renderAll();
+renderCart();
+modeChange();
 </script>
 </body>
 </html>

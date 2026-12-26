@@ -3,575 +3,550 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Maa Vashnu Billing</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maa Vashnu General Store Billing</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f6f4;color:#18251e}
-header{background:#176b45;color:white;padding:15px;font-size:21px;font-weight:bold}
-nav{display:flex;overflow:auto;background:#104c32;gap:3px;padding:7px}
-nav button{background:#287b55;color:white;border:0;padding:10px;border-radius:7px;white-space:nowrap}
-nav button.active{background:white;color:#176b45;font-weight:bold}
-main{padding:12px;max-width:1000px;margin:auto}
-section{display:none}
-section.active{display:block}
-.card{background:white;padding:13px;border-radius:10px;margin-bottom:12px;box-shadow:0 1px 5px #0001}
-h2{font-size:19px;margin:5px 0 13px}
-h3{font-size:16px;margin:5px 0 10px}
-input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;border:1px solid #ccd5cf;border-radius:7px;font-size:15px;background:white}
-button{border:0;border-radius:7px;padding:10px 13px;background:#176b45;color:white;font-size:14px;margin:3px;cursor:pointer}
-button.secondary{background:#66756d}
-button.danger{background:#bd3434}
-button.warning{background:#b87513}
-button:disabled{opacity:.5}
+body{margin:0;background:#f3f5f4;font-family:Arial;color:#222}
+header{background:#176b45;color:white;text-align:center;padding:14px}
+nav{display:flex;overflow:auto;background:white;position:sticky;top:0;z-index:5}
+nav button{padding:13px;border:0;background:white;white-space:nowrap}
+nav button.active{color:#176b45;border-bottom:3px solid #176b45}
+main{max-width:900px;margin:auto;padding:10px}
+section{display:none}section.active{display:block}
+.card{background:white;padding:14px;border-radius:10px;margin:10px 0;box-shadow:0 1px 5px #ddd}
+h3{color:#176b45;margin-top:3px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;margin:5px 0 10px;font-size:16px;background:white;color:#222}
+button{cursor:pointer}
+.btn{padding:11px 13px;border:0;border-radius:7px;background:#176b45;color:white;margin:3px;font-weight:bold}
+.red{background:#c62828}.blue{background:#1565c0}.gray{background:#555}.orange{background:#e07800}
 .row{display:flex;gap:7px;align-items:center}
 .row>*{flex:1;min-width:0}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px;border-bottom:1px solid #e4e9e5;text-align:left}
-th{background:#edf4ef}
-.tablewrap{overflow-x:auto}
-.small{font-size:12px;color:#637168}
-.green{color:#176b45;font-weight:bold}
-.red{color:#bd3434;font-weight:bold}
+.item{padding:10px 0;border-bottom:1px solid #eee}
+.small{font-size:12px;color:#666}
 .total{font-size:21px;font-weight:bold}
-#scannerBox{display:none;background:#111;padding:10px;border-radius:10px;margin:10px 0}
-video{width:100%;max-height:300px}
-.productline{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:9px 0}
-.productline span{font-size:14px}
-.stat{font-size:20px;font-weight:bold;color:#176b45}
-#qr{margin:10px auto;width:max-content}
+#qr{display:flex;justify-content:center;padding:10px}
+.photo{width:50px;height:50px;object-fit:cover;border-radius:6px}
+.custom-box{background:#f0f8f3;border:1px solid #176b45;padding:10px;border-radius:8px;margin:8px 0}
+.custom-box label{font-weight:bold;color:#176b45}
 @media print{
+ header,nav,.no-print{display:none!important}
  body{background:white}
- header,nav,button,.noPrint,#billForm,#scannerBox{display:none!important}
  main{padding:0}
  section{display:none!important}
- #billing{display:block!important}
- #billArea{display:block!important}
+ #billing.active{display:block!important}
+ .card{box-shadow:none}
 }
 </style>
 </head>
 <body>
-<header>🛒 Maa Vashnu Billing</header>
-<nav>
+<header>
+<h2>माँ वाष्णु जनरल स्टोर</h2>
+<div>Billing & Inventory Management</div>
+</header>
+
+<nav class="no-print">
 <button class="active" onclick="tab('billing',this)">Billing</button>
 <button onclick="tab('products',this)">Products</button>
 <button onclick="tab('inventory',this)">Inventory</button>
-<button onclick="tab('udhar',this)">Udhar / Khata</button>
+<button onclick="tab('khata',this)">Udhar / Khata</button>
 <button onclick="tab('reports',this)">Reports</button>
 <button onclick="tab('settings',this)">Settings</button>
 </nav>
 
 <main>
 <section id="billing" class="active">
-<div class="card noPrint" id="billForm">
-<h2>नया बिल</h2>
+<div class="card no-print">
+<h3>नया बिल</h3>
 <label>ग्राहक का नाम</label>
-<input id="billCustomer" placeholder="नाम (वैकल्पिक)">
+<input id="customer" placeholder="ग्राहक का नाम">
 <label>मोबाइल नंबर</label>
-<input id="billPhone" placeholder="मोबाइल नंबर">
+<input id="mobile" inputmode="tel" placeholder="मोबाइल नंबर">
+<label>प्रोडक्ट खोजें / बारकोड</label>
 <div class="row">
-<input id="billSearch" placeholder="प्रोडक्ट नाम / बारकोड खोजें" oninput="searchBill()">
-<button onclick="startScan('billSearch')">📷 स्कैन</button>
+<input id="billSearch" placeholder="नाम या बारकोड" oninput="searchBill()">
+<button class="btn" onclick="scan('billSearch')">📷 Scan</button>
 </div>
-<div id="billResults"></div>
-<div class="tablewrap">
-<table>
-<thead><tr><th>प्रोडक्ट</th><th>रेट</th><th>Qty</th><th>कुल</th><th></th></tr></thead>
-<tbody id="cartRows"></tbody>
-</table>
+<div id="searchResults"></div>
 </div>
-<div class="total">कुल बिल: ₹<span id="billTotal">0.00</span></div>
-<hr>
-<h3>पेमेंट का विवरण</h3>
-<label>Cash में मिला</label>
-<input id="payCash" type="number" min="0" value="0" oninput="updatePayment()">
-<label>UPI में मिला</label>
-<input id="payUpi" type="number" min="0" value="0" oninput="updatePayment()">
-<label>उधार अपने-आप बाकी रहेगा</label>
+
+<div class="card">
+<h3>बिल के सामान</h3>
+<div id="cartList">अभी कोई सामान नहीं।</div>
+<div class="total">कुल: ₹<span id="total">0.00</span></div>
+</div>
+
+<div class="card no-print">
+<h3>पेमेंट</h3>
+<label>पेमेंट का तरीका</label>
+<select id="mode" onchange="modeChange()">
+<option value="cash">Cash</option>
+<option value="upi">UPI</option>
+<option value="udhar">Udhar</option>
+<option value="cashUdhar">Cash + Udhar</option>
+<option value="upiUdhar">UPI + Udhar</option>
+<option value="mixed">Cash + UPI + Udhar (Mixed)</option>
+</select>
+<label>Cash से मिला ₹</label>
+<input id="cash" type="number" min="0" step="any" value="0" oninput="paymentUpdate()">
+<label>UPI से मिला ₹</label>
+<input id="upi" type="number" min="0" step="any" value="0" oninput="paymentUpdate()">
 <div class="row">
-<div class="card">कुल मिला: ₹<b id="paidNow">0.00</b></div>
-<div class="card">बाकी उधार: ₹<b id="dueNow">0.00</b></div>
+<div>जमा: ₹<b id="paid">0</b></div>
+<div>उधार: ₹<b id="due">0</b></div>
 </div>
-<button onclick="makeQR()">UPI QR बनाएं</button>
+<button class="btn blue" onclick="makeQR()">UPI QR दिखाएँ</button>
 <div id="qr"></div>
-<div class="small" id="qrInfo"></div>
-<button onclick="saveBill()">बिल सेव करें</button>
-<button class="secondary" onclick="clearCart()">खाली करें</button>
+<div id="qrNote" class="small">QR में सिर्फ UPI वाली रकम आएगी।</div>
+<label>नोट</label>
+<input id="note" placeholder="वैकल्पिक">
+<button class="btn" onclick="saveBill()">बिल सेव करें</button>
+<button class="btn gray" onclick="printBill()">Print</button>
+<button class="btn blue" onclick="shareBill()">WhatsApp Bill</button>
 </div>
-<div id="billArea" class="card">
-<h2>Maa Vashnu General Store</h2>
-<div id="billDetails">अभी कोई बिल नहीं बनाया गया।</div>
+<div class="card">
+<h3>बिल की जानकारी</h3>
+<div id="receipt">बिल सेव होने के बाद यहाँ दिखेगा।</div>
 </div>
 </section>
 
 <section id="products">
 <div class="card">
-<h2>प्रोडक्ट जोड़ें / एडिट करें</h2>
-<input type="hidden" id="editId">
-<label>प्रोडक्ट का नाम</label>
-<input id="pName" placeholder="जैसे चीनी 1 किलो">
+<h3>प्रोडक्ट जोड़ें / एडिट करें</h3>
+<input id="editId" type="hidden">
+<label>नाम</label><input id="pName" placeholder="प्रोडक्ट नाम">
 <label>बारकोड</label>
 <div class="row">
-<input id="pBarcode" placeholder="बारकोड नंबर">
-<button onclick="startScan('pBarcode')">📷 स्कैन</button>
+<input id="pBarcode" placeholder="Barcode">
+<button class="btn" onclick="scan('pBarcode')">📷 Scan</button>
 </div>
-<label>कैटेगरी</label>
-<input id="pCategory" placeholder="जैसे किराना, स्नैक्स">
+<label>कैटेगरी</label><input id="pCategory" placeholder="किराना / स्नैक्स / डिटर्जेंट">
 <div class="row">
-<div><label>खरीद रेट</label><input id="pPurchase" type="number" min="0"></div>
-<div><label>बिक्री रेट</label><input id="pPrice" type="number" min="0"></div>
-<div><label>MRP</label><input id="pMrp" type="number" min="0"></div>
+<div>खरीद कीमत ₹<input id="pBuy" type="number" step="any"></div>
+<div>बिक्री कीमत ₹<input id="pPrice" type="number" step="any"></div>
+<div>MRP ₹<input id="pMrp" type="number" step="any"></div>
 </div>
-<div class="row">
-<div><label>यूनिट</label>
+<label>यूनिट</label>
 <select id="pUnit">
 <option>Piece</option><option>Packet</option><option>Kg</option>
 <option>Gram</option><option>Litre</option><option>ML</option>
 <option>Dozen</option><option>Box</option>
-</select></div>
-<div><label>शुरुआती स्टॉक</label><input id="pStock" type="number" min="0" value="0"></div>
-</div>
-<label>कम स्टॉक अलर्ट की मात्रा</label>
-<input id="pLow" type="number" min="0" value="5">
-<label>Expiry Date (वैकल्पिक)</label>
-<input id="pExpiry" type="date">
-<label>प्रोडक्ट फोटो (वैकल्पिक)</label>
-<input id="pPhoto" type="file" accept="image/*">
-<button onclick="saveProduct()">प्रोडक्ट सेव करें</button>
-<button class="secondary" onclick="resetProduct()">नया प्रोडक्ट</button>
-<p class="small">फोटो फोन में सेव होगी। बहुत ज्यादा फोटो रखने पर ब्राउज़र की स्टोरेज सीमा आ सकती है।</p>
+</select>
+<label>स्टॉक</label><input id="pStock" type="number" step="any" value="0">
+<label>कम स्टॉक अलर्ट</label><input id="pMin" type="number" step="any" value="5">
+<label>Expiry Date</label><input id="pExpiry" type="date">
+<label>प्रोडक्ट फोटो</label><input id="pPhoto" type="file" accept="image/*">
+<button class="btn" onclick="saveProduct()">प्रोडक्ट सेव करें</button>
+<button class="btn gray" onclick="clearForm()">Clear</button>
 </div>
 <div class="card">
-<h2>सभी प्रोडक्ट</h2>
+<h3>सभी प्रोडक्ट</h3>
 <input id="productSearch" placeholder="प्रोडक्ट खोजें" oninput="renderProducts()">
 <div id="productList"></div>
 </div>
 </section>
 
 <section id="inventory">
+<div class="card"><h3>स्टॉक और Expiry</h3><div id="inventoryList"></div></div>
 <div class="card">
-<h2>Stock In / Stock Out</h2>
-<label>प्रोडक्ट चुनें</label>
+<h3>स्टॉक अपडेट</h3>
 <select id="stockProduct"></select>
-<label>मात्रा</label>
-<input id="stockQty" type="number" min="0.001" step="any" placeholder="मात्रा">
-<div class="row">
-<button onclick="stockChange(1)">Stock In (+)</button>
-<button class="danger" onclick="stockChange(-1)">Stock Out (-)</button>
-</div>
-</div>
-<div class="card">
-<h2>स्टॉक और एक्सपायरी</h2>
-<div id="inventoryList"></div>
+<input id="stockQty" type="number" step="any" placeholder="मात्रा">
+<select id="stockAction"><option value="in">Stock In</option><option value="out">Stock Out</option></select>
+<button class="btn" onclick="changeStock()">अपडेट करें</button>
 </div>
 </section>
 
-<section id="udhar">
+<section id="khata">
 <div class="card">
-<h2>ग्राहक का खाता</h2>
-<input id="khataSearch" placeholder="ग्राहक का नाम या मोबाइल" oninput="renderKhata()">
+<h3>ग्राहक का उधार</h3>
+<input id="khataSearch" placeholder="ग्राहक खोजें" oninput="renderKhata()">
 <div id="khataList"></div>
 </div>
 <div class="card">
-<h2>पुराना उधार / भुगतान हिस्ट्री</h2>
-<div id="historyList"></div>
+<h3>उधार की किस्त जमा करें</h3>
+<select id="repayCustomer"></select>
+<input id="repayAmount" type="number" step="any" placeholder="जमा रकम ₹">
+<select id="repayMode"><option>Cash</option><option>UPI</option></select>
+<button class="btn" onclick="repay()">किस्त जमा करें</button>
 </div>
+<div class="card"><h3>पेमेंट हिस्ट्री</h3><div id="paymentHistory"></div></div>
 </section>
 
 <section id="reports">
-<div class="card">
-<h2>रिपोर्ट</h2>
-<div class="row">
-<div>कुल बिक्री<div class="stat" id="rSales">₹0</div></div>
-<div>कुल बिल<div class="stat" id="rBills">0</div></div>
-</div>
-<div class="row">
-<div>कुल उधार बाकी<div class="stat" id="rDue">₹0</div></div>
-<div>आज की बिक्री<div class="stat" id="rToday">₹0</div></div>
-</div>
-</div>
-<div class="card">
-<h3>बिल हिस्ट्री</h3>
-<div id="billHistory"></div>
-</div>
+<div class="card"><h3>रिपोर्ट</h3><div id="reportSummary"></div></div>
+<div class="card"><h3>बिल हिस्ट्री</h3><div id="billHistory"></div></div>
 </section>
 
 <section id="settings">
 <div class="card">
-<h2>दुकान की सेटिंग</h2>
-<label>दुकान का नाम</label>
-<input id="storeName" value="Maa Vashnu General Store">
-<label>UPI ID (VPA)</label>
-<input id="upiId" placeholder="अपनी सही UPI ID डालें">
-<label>UPI में दिखने वाला नाम</label>
-<input id="upiName" value="Maa Vashnu Store">
-<label>WhatsApp नंबर (देश कोड सहित, जैसे 91XXXXXXXXXX)</label>
-<input id="whatsapp" placeholder="91XXXXXXXXXX">
-<button onclick="saveSettings()">सेटिंग सेव करें</button>
+<h3>स्टोर सेटिंग</h3>
+<label>स्टोर का नाम</label><input id="storeName">
+<label>UPI ID</label><input id="upiId" placeholder="yourupi@bank">
+<label>UPI नाम</label><input id="upiName" placeholder="Store Name">
+<button class="btn" onclick="saveSettings()">सेव करें</button>
 </div>
 <div class="card">
-<h2>Backup / Restore</h2>
-<button onclick="backup()">Backup डाउनलोड करें</button>
-<label>Backup फाइल Restore करें</label>
-<input id="restoreFile" type="file" accept=".json,application/json">
-<button onclick="restore()">Restore करें</button>
-<p class="small">Backup फाइल सुरक्षित रखें। Restore करने पर मौजूदा v3 डेटा बदल जाएगा।</p>
-</div>
-<div class="card">
-<h2>जरूरी जानकारी</h2>
-<p class="small">यह संस्करण डेटा इसी ब्राउज़र और फोन में सेव करता है। ब्राउज़र डेटा साफ करने या फोन बदलने पर डेटा खो सकता है। नियमित Backup लें। QR कोड केवल पेमेंट रिक्वेस्ट बनाता है; पेमेंट UPI ऐप या बैंक में खुद चेक करें।</p>
+<h3>Backup / Restore</h3>
+<button class="btn blue" onclick="backup()">Backup डाउनलोड करें</button>
+<input id="restoreFile" type="file" accept=".json">
+<button class="btn orange" onclick="restore()">Restore करें</button>
+<p class="small">डेटा इसी ब्राउज़र में सेव होता है। नियमित Backup रखें।</p>
 </div>
 </section>
 </main>
 
-<div id="scannerBox">
-<video id="scannerVideo" autoplay playsinline></video>
-<p style="color:white">बारकोड कैमरे के सामने रखें।</p>
-<button onclick="stopScan()">स्कैन बंद करें</button>
-</div>
-
 <script>
-const KEY='maaVashnuBilling_v3';
-let db={products:[],bills:[],customers:[],history:[],settings:{storeName:'Maa Vashnu General Store',upiId:'',upiName:'Maa Vashnu Store',whatsapp:''}};
-let cart=[];
-let scannerStream=null,scannerTimer=null,scannerTarget=null;
+const KEY="maaVashnuBilling_final";
+let db={products:[],bills:[],payments:[],settings:{storeName:"माँ वाष्णु जनरल स्टोर",upiId:"",upiName:""}};
+let cart=[],lastBill=null;
+const E=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=n=>(Number(n)||0).toFixed(2);
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function load(){
- try{
-  const saved=localStorage.getItem(KEY);
-  if(saved){const x=JSON.parse(saved);db={...db,...x};}
- }catch(e){alert('डेटा पढ़ने में समस्या हुई। Backup उपलब्ध हो तो Restore करें।');}
+ try{let d=JSON.parse(localStorage.getItem(KEY));if(d)db={...db,...d}}catch(e){}
+ E("storeName").value=db.settings.storeName||"माँ वाष्णु जनरल स्टोर";
+ E("upiId").value=db.settings.upiId||"";
+ E("upiName").value=db.settings.upiName||"";
 }
-function persist(){
- try{localStorage.setItem(KEY,JSON.stringify(db));}
- catch(e){alert('स्टोरेज भर गई है। Backup लें और कुछ प्रोडक्ट फोटो हटाएं।');}
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function tab(id,b){
+ document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+ E(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");renderAll();
 }
-function money(n){return '₹'+Number(n||0).toFixed(2)}
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function tab(id,btn){
- document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
- btn.classList.add('active');
- renderAll();
+function saveSettings(){
+ db.settings={storeName:E("storeName").value.trim()||"माँ वाष्णु जनरल स्टोर",upiId:E("upiId").value.trim(),upiName:E("upiName").value.trim()};
+ save();alert("सेटिंग सेव हो गई।");
 }
-function el(id){return document.getElementById(id)}
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-
-function resetProduct(){
- ['editId','pName','pBarcode','pCategory','pPurchase','pPrice','pMrp','pExpiry'].forEach(id=>el(id).value='');
- el('pStock').value=0;el('pLow').value=5;el('pPhoto').value='';
+function clearForm(){
+ ["editId","pName","pBarcode","pCategory","pBuy","pPrice","pMrp","pExpiry"].forEach(x=>E(x).value="");
+ E("pStock").value=0;E("pMin").value=5;E("pPhoto").value="";
 }
-function readPhoto(file){
- return new Promise(resolve=>{
-  if(!file){resolve('');return}
-  const reader=new FileReader();
-  reader.onload=()=>resolve(reader.result);
-  reader.onerror=()=>resolve('');
-  reader.readAsDataURL(file);
- });
-}
-async function saveProduct(){
- const name=el('pName').value.trim();
- if(!name)return alert('प्रोडक्ट का नाम डालें।');
- const id=el('editId').value;
- const barcode=el('pBarcode').value.trim();
- const duplicate=db.products.find(p=>p.barcode===barcode&&barcode&&p.id!==id);
- if(duplicate)return alert('यह बारकोड पहले से '+duplicate.name+' में है।');
- let p=db.products.find(x=>x.id===id);
- const photo=await readPhoto(el('pPhoto').files[0]);
- if(!p){p={id:uid(),stock:0,photo:''};db.products.push(p);}
- p.name=name;p.barcode=barcode;p.category=el('pCategory').value.trim();
- p.purchase=Number(el('pPurchase').value||0);
- p.price=Number(el('pPrice').value||0);p.mrp=Number(el('pMrp').value||0);
- p.unit=el('pUnit').value;
- if(!id)p.stock=Number(el('pStock').value||0);
- p.low=Number(el('pLow').value||0);p.expiry=el('pExpiry').value;
- if(photo)p.photo=photo;
- persist();resetProduct();renderAll();alert('प्रोडक्ट सेव हो गया।');
+function saveProduct(){
+ let name=E("pName").value.trim();if(!name)return alert("नाम डालें।");
+ let id=E("editId").value||uid(),old=db.products.find(p=>p.id===id);
+ let photo=old?.photo||"",file=E("pPhoto").files[0];
+ function finish(){
+  let p={id,name,barcode:E("pBarcode").value.trim(),category:E("pCategory").value.trim(),
+   buy:+E("pBuy").value||0,price:+E("pPrice").value||0,mrp:+E("pMrp").value||0,
+   unit:E("pUnit").value,stock:old?old.stock:(+E("pStock").value||0),
+   min:+E("pMin").value||0,expiry:E("pExpiry").value,photo};
+  if(old)Object.assign(old,p);else db.products.push(p);
+  save();clearForm();renderAll();alert("प्रोडक्ट सेव हो गया।");
+ }
+ if(file){let r=new FileReader();r.onload=()=>{photo=r.result;finish()};r.readAsDataURL(file)}
+ else finish();
 }
 function editProduct(id){
- const p=db.products.find(x=>x.id===id);if(!p)return;
- el('editId').value=p.id;el('pName').value=p.name;
- el('pBarcode').value=p.barcode||'';el('pCategory').value=p.category||'';
- el('pPurchase').value=p.purchase||0;el('pPrice').value=p.price||0;
- el('pMrp').value=p.mrp||0;el('pUnit').value=p.unit||'Piece';
- el('pStock').value=p.stock||0;el('pLow').value=p.low||0;
- el('pExpiry').value=p.expiry||'';
+ let p=db.products.find(x=>x.id===id);if(!p)return;
+ E("editId").value=p.id;E("pName").value=p.name;E("pBarcode").value=p.barcode;
+ E("pCategory").value=p.category;E("pBuy").value=p.buy;E("pPrice").value=p.price;
+ E("pMrp").value=p.mrp;E("pUnit").value=p.unit;E("pStock").value=p.stock;
+ E("pMin").value=p.min;E("pExpiry").value=p.expiry||"";
  window.scrollTo(0,0);
 }
 function deleteProduct(id){
- if(!confirm('क्या यह प्रोडक्ट हटाना है?'))return;
- db.products=db.products.filter(p=>p.id!==id);persist();renderAll();
+ if(confirm("प्रोडक्ट हटाएँ?")){db.products=db.products.filter(p=>p.id!==id);save();renderAll()}
 }
 function renderProducts(){
- const q=el('productSearch').value.toLowerCase();
- const list=db.products.filter(p=>(p.name+' '+p.barcode+' '+p.category).toLowerCase().includes(q));
- el('productList').innerHTML=list.map(p=>`
- <div class="productline">
- <span>${p.photo?`<img src="${p.photo}" style="width:42px;height:42px;object-fit:cover;vertical-align:middle;border-radius:5px"> `:''}
- <b>${safe(p.name)}</b><br><small>${safe(p.barcode||'बारकोड नहीं')} · ${money(p.price)} · स्टॉक ${p.stock} ${safe(p.unit)}</small></span>
- <span><button onclick="editProduct('${p.id}')">Edit</button><button class="danger" onclick="deleteProduct('${p.id}')">हटाएं</button></span>
- </div>`).join('')||'कोई प्रोडक्ट नहीं मिला।';
+ let q=(E("productSearch")?.value||"").toLowerCase();
+ E("productList").innerHTML=db.products.filter(p=>(p.name+" "+p.barcode+" "+p.category).toLowerCase().includes(q)).map(p=>
+ `<div class="item row">${p.photo?`<img class="photo" src="${p.photo}">`:""}
+ <div><b>${safe(p.name)}</b><br><span class="small">${safe(p.category)} | ${p.unit} | ₹${fmt(p.price)} | Stock ${p.stock}</span></div>
+ <button class="btn" onclick="editProduct('${p.id}')">Edit</button>
+ <button class="btn red" onclick="deleteProduct('${p.id}')">Delete</button></div>`).join("")||"कोई प्रोडक्ट नहीं।";
 }
 function searchBill(){
- const q=el('billSearch').value.toLowerCase().trim();
- if(!q){el('billResults').innerHTML='';return}
- const found=db.products.filter(p=>(p.name+' '+p.barcode).toLowerCase().includes(q)).slice(0,10);
- el('billResults').innerHTML=found.map(p=>`<button onclick="addCart('${p.id}')">${safe(p.name)} · ${money(p.price)} · स्टॉक ${p.stock}</button>`).join('')||'<small>प्रोडक्ट नहीं मिला। पहले Products में जोड़ें।</small>';
+ let q=E("billSearch").value.toLowerCase().trim();
+ E("searchResults").innerHTML=db.products.filter(p=>q&&(p.name+" "+p.barcode).toLowerCase().includes(q)).slice(0,10).map(p=>
+ `<div class="item row"><div><b>${safe(p.name)}</b><br>₹${fmt(p.price)} / ${p.unit} | स्टॉक ${p.stock}</div>
+ <button class="btn" onclick="addCart('${p.id}')">Add</button></div>`).join("");
 }
 function addCart(id){
- const p=db.products.find(x=>x.id===id);if(!p)return;
- const line=cart.find(x=>x.id===id);
- if(line)line.qty+=1;else cart.push({id:p.id,name:p.name,price:p.price,unit:p.unit,qty:1});
- el('billSearch').value='';el('billResults').innerHTML='';renderCart();
+ let p=db.products.find(x=>x.id===id);if(!p)return;
+ let c=cart.find(x=>x.id===id);
+ if(c){c.qty+=1;c.custom=false;c.customText=""}
+ else cart.push({id,qty:1,custom:false,customText:""});
+ E("billSearch").value="";E("searchResults").innerHTML="";renderCart();
+}
+function presets(p){
+ if(p.unit==="Kg"||p.unit==="Litre"){
+  let sub=p.unit==="Kg"?"Gram":"ML";
+  return `<option value="1">1 ${p.unit}</option><option value="0.5">500 ${sub}</option>
+  <option value="0.25">250 ${sub}</option><option value="0.1">100 ${sub}</option>
+  <option value="custom">Custom मात्रा लिखें</option>`;
+ }
+ if(p.unit==="Gram"||p.unit==="ML"){
+  return `<option value="1000">1000 ${p.unit}</option><option value="500">500 ${p.unit}</option>
+  <option value="250">250 ${p.unit}</option><option value="100">100 ${p.unit}</option>
+  <option value="custom">Custom मात्रा लिखें</option>`;
+ }
+ return `<option value="1">1 ${p.unit}</option><option value="2">2 ${p.unit}</option>
+ <option value="5">5 ${p.unit}</option><option value="10">10 ${p.unit}</option>
+ <option value="custom">Custom मात्रा लिखें</option>`;
+}
+
+/* CUSTOM TEXT QUANTITY: accepts 750 gram, 0.75 kg, 500 ml, 1.5 litre */
+function parseCustomQuantity(text,unit){
+ let s=String(text||"").trim().toLowerCase().replace(/,/g,".");
+ let match=s.match(/^(\d+(?:\.\d+)?)\s*([a-z]*)$/);
+ if(!match)return null;
+ let n=Number(match[1]),u=match[2];
+ if(!Number.isFinite(n)||n<=0)return null;
+
+ if(unit==="Kg"){
+  if(!u||u==="kg"||u==="kgs"||u==="kilo"||u==="kilos")return n;
+  if(["g","gm","gram","grams"].includes(u))return n/1000;
+ }
+ if(unit==="Gram"){
+  if(!u||["g","gm","gram","grams"].includes(u))return n;
+  if(["kg","kgs","kilo","kilos"].includes(u))return n*1000;
+ }
+ if(unit==="Litre"){
+  if(!u||["l","lt","ltr","litre","liter","litres","liters"].includes(u))return n;
+  if(["ml","millilitre","milliliter","millilitres","milliliters"].includes(u))return n/1000;
+ }
+ if(unit==="ML"){
+  if(!u||["ml","millilitre","milliliter","millilitres","milliliters"].includes(u))return n;
+  if(["l","lt","ltr","litre","liter","litres","liters"].includes(u))return n*1000;
+ }
+ if(["Piece","Packet","Dozen","Box"].includes(unit)){
+  if(!u||u===unit.toLowerCase())return n;
+ }
+ return null;
+}
+function quantityChoice(i,v){
+ let c=cart[i];if(!c)return;
+ if(v==="custom"){
+  c.custom=true;c.customText="";c.qty=0;
+ }else{
+  c.custom=false;c.customText="";c.qty=Number(v);
+ }
+ renderCart();
+}
+function customQty(i,v){
+ let c=cart[i],p=c&&db.products.find(x=>x.id===c.id);
+ if(!c||!p)return;
+ c.customText=v;
+ let parsed=parseCustomQuantity(v,p.unit);
+ c.qty=parsed===null?0:parsed;
+ updateCartTotals();
+}
+function cartTotal(){
+ return cart.reduce((s,c)=>{
+  let p=db.products.find(x=>x.id===c.id);return s+(p?c.qty*p.price:0);
+ },0);
+}
+function updateCartTotals(){
+ E("total").textContent=fmt(cartTotal());
+ cart.forEach((c,i)=>{
+  let p=db.products.find(x=>x.id===c.id),line=E("lineTotal"+i);
+  if(line&&p)line.textContent="₹"+fmt(c.qty*p.price);
+ });
+ paymentUpdate();
 }
 function renderCart(){
- el('cartRows').innerHTML=cart.map((x,i)=>`<tr>
- <td>${safe(x.name)}</td><td>${money(x.price)}</td>
- <td><input style="width:65px;margin:0" type="number" min="0.001" step="any" value="${x.qty}" onchange="changeQty(${i},this.value)"></td>
- <td>${money(x.qty*x.price)}</td><td><button class="danger" onclick="removeCart(${i})">×</button></td>
- </tr>`).join('');
- el('billTotal').textContent=cartTotal().toFixed(2);updatePayment();
+ E("cartList").innerHTML=cart.map((c,i)=>{
+  let p=db.products.find(x=>x.id===c.id);if(!p)return "";
+  return `<div class="item">
+   <b>${safe(p.name)}</b> — ₹${fmt(p.price)} / ${p.unit}
+   <label class="small">मात्रा चुनें</label>
+   <select onchange="quantityChoice(${i},this.value)">
+    ${presets(p)}
+   </select>
+   ${c.custom?`
+    <div class="custom-box">
+     <label>अपनी मात्रा यहाँ लिखें</label>
+     <input type="text" inputmode="text" autocomplete="off"
+      value="${safe(c.customText||"")}"
+      placeholder="जैसे 750 gram या 0.75 kg"
+      oninput="customQty(${i},this.value)">
+     <div class="small">उदाहरण: 750 gram, 0.75 kg, 500 ml, 1.5 litre</div>
+     <div class="small">सही मात्रा लिखने पर रकम अपने आप जुड़ेगी।</div>
+    </div>`:
+    `<div class="small">चुनी मात्रा: ${c.qty} ${p.unit}</div>`}
+   <div class="row"><b id="lineTotal${i}">₹${fmt(c.qty*p.price)}</b>
+   <button class="btn red" onclick="cart.splice(${i},1);renderCart()">हटाएँ</button></div>
+  </div>`;
+ }).join("")||"अभी कोई सामान नहीं।";
+ updateCartTotals();
 }
-function cartTotal(){return cart.reduce((s,x)=>s+x.qty*x.price,0)}
-function changeQty(i,v){const n=Number(v);if(n>0)cart[i].qty=n;else cart.splice(i,1);renderCart()}
-function removeCart(i){cart.splice(i,1);renderCart()}
-function clearCart(){if(confirm('कार्ट खाली करें?')){cart=[];renderCart();}}
-function updatePayment(){
- const total=cartTotal(),cash=Number(el('payCash').value||0),upi=Number(el('payUpi').value||0);
- el('paidNow').textContent=Math.min(total,cash+upi).toFixed(2);
- el('dueNow').textContent=Math.max(0,total-cash-upi).toFixed(2);
+function modeChange(){
+ let m=E("mode").value,t=cartTotal();
+ E("cash").disabled=["upi","udhar","upiUdhar"].includes(m);
+ E("upi").disabled=["cash","udhar","cashUdhar"].includes(m);
+ if(m==="cash"){E("cash").value=fmt(t);E("upi").value=0}
+ if(m==="upi"){E("cash").value=0;E("upi").value=fmt(t)}
+ if(m==="udhar"||m==="cashUdhar"||m==="upiUdhar"||m==="mixed"){E("cash").value=0;E("upi").value=0}
+ paymentUpdate();
+}
+function paymentUpdate(){
+ let t=cartTotal(),c=+E("cash").value||0,u=+E("upi").value||0;
+ E("paid").textContent=fmt(c+u);E("due").textContent=fmt(t-c-u);
+ E("qrNote").textContent=u>0?"QR में ₹"+fmt(u)+" की रकम आएगी।":"UPI रकम डालने पर QR दिखेगा।";
 }
 function makeQR(){
- const amount=Number(el('payUpi').value||0),id=db.settings.upiId;
- el('qr').innerHTML='';el('qrInfo').textContent='';
- if(!id||!id.includes('@'))return alert('पहले Settings में सही UPI ID सेव करें।');
- if(amount<=0)return alert('UPI में मिलने वाली रकम डालें।');
- if(amount>cartTotal())return alert('UPI रकम बिल से ज्यादा नहीं हो सकती।');
- const pa=encodeURIComponent(id),pn=encodeURIComponent(db.settings.upiName||'Store');
- const uri=`upi://pay?pa=${pa}&pn=${pn}&am=${amount.toFixed(2)}&cu=INR`;
- if(typeof QRCode==='undefined'){el('qrInfo').textContent='QR लाइब्रेरी लोड नहीं हुई। इंटरनेट चालू करके दोबारा कोशिश करें।';return}
- new QRCode(el('qr'),{text:uri,width:190,height:190});
- el('qrInfo').textContent='QR में UPI रकम '+money(amount)+' है। पेमेंट अपने UPI ऐप में चेक करें।';
+ let u=+E("upi").value||0;
+ if(!u)return alert("UPI की रकम डालें।");
+ if(!db.settings.upiId)return alert("Settings में UPI ID डालें।");
+ if(typeof QRCode==="undefined")return alert("QR बनाने के लिए इंटरनेट चालू करें।");
+ E("qr").innerHTML="";
+ let url="upi://pay?pa="+encodeURIComponent(db.settings.upiId)+"&pn="+encodeURIComponent(db.settings.upiName||db.settings.storeName)+"&am="+u.toFixed(2)+"&cu=INR";
+ new QRCode(E("qr"),{text:url,width:190,height:190});
 }
 function saveBill(){
- if(!cart.length)return alert('पहले प्रोडक्ट जोड़ें।');
- const total=cartTotal(),cash=Number(el('payCash').value||0),upi=Number(el('payUpi').value||0);
- if(cash<0||upi<0||cash+upi>total+0.001)return alert('पेमेंट रकम सही डालें।');
- for(const x of cart){
-  const p=db.products.find(p=>p.id===x.id);
-  if(!p||p.stock<x.qty)return alert(x.name+' का स्टॉक पर्याप्त नहीं है।');
+ if(!cart.length)return alert("पहले प्रोडक्ट जोड़ें।");
+ if(cart.some(c=>c.custom&&c.qty<=0))return alert("Custom मात्रा सही लिखें। उदाहरण: 750 gram या 0.75 kg");
+ let total=cartTotal(),cash=+E("cash").value||0,upi=+E("upi").value||0;
+ if(cash<0||upi<0||cash+upi>total+.001)return alert("पेमेंट रकम सही डालें।");
+ let mode=E("mode").value;
+ if(["cash","cashUdhar"].includes(mode)&&upi>0)return alert("इस विकल्प में UPI रकम नहीं डालें।");
+ if(["upi","upiUdhar"].includes(mode)&&cash>0)return alert("इस विकल्प में Cash रकम नहीं डालें।");
+ if(mode==="udhar"&&(cash>0||upi>0))return alert("Udhar में मिली रकम शून्य रखें।");
+ for(let c of cart){
+  let p=db.products.find(x=>x.id===c.id);
+  if(!p||c.qty<=0)return alert("मात्रा सही डालें।");
+  if(c.qty>p.stock)return alert(p.name+" का स्टॉक कम है। उपलब्ध: "+p.stock);
  }
- const paid=cash+upi,due=Math.max(0,total-paid);
- const customer=el('billCustomer').value.trim()||'Walk-in Customer';
- const phone=el('billPhone').value.trim();
- const bill={id:uid(),date:new Date().toISOString(),customer,phone,
- items:cart.map(x=>({...x})),total,cash,upi,paid,due};
- cart.forEach(x=>{const p=db.products.find(p=>p.id===x.id);p.stock-=x.qty;});
- db.bills.push(bill);
- if(due>0){
-  let c=db.customers.find(c=>c.phone&&c.phone===phone);
-  if(!c)c=db.customers.find(c=>c.name.toLowerCase()===customer.toLowerCase());
-  if(!c){c={id:uid(),name:customer,phone,balance:0};db.customers.push(c);}
-  c.balance=Number(c.balance||0)+due;
-  db.history.push({id:uid(),customer:c.name,phone:c.phone,type:'उधार',amount:due,date:new Date().toISOString(),billId:bill.id});
- }
- persist();cart=[];el('payCash').value=0;el('payUpi').value=0;
- el('billCustomer').value='';el('billPhone').value='';renderCart();showBill(bill);
- alert('बिल सेव हो गया।');
+ let due=total-cash-upi;
+ let b={id:uid(),number:db.bills.length+1,date:new Date().toISOString(),
+ customer:E("customer").value.trim()||"बिना नाम",mobile:E("mobile").value.trim(),
+ items:cart.map(c=>{let p=db.products.find(x=>x.id===c.id);return {name:p.name,qty:c.qty,unit:p.unit,price:p.price,total:c.qty*p.price}}),
+ total,cash,upi,due,mode,note:E("note").value};
+ cart.forEach(c=>{db.products.find(p=>p.id===c.id).stock-=c.qty});
+ db.bills.push(b);
+ if(due>0)db.payments.push({id:uid(),billId:b.id,customer:b.customer,mobile:b.mobile,type:"udhar",amount:due,date:b.date,note:"Bill #"+b.number});
+ save();lastBill=b;showReceipt(b);cart=[];
+ E("customer").value="";E("mobile").value="";E("note").value="";
+ E("cash").value=0;E("upi").value=0;E("mode").value="cash";E("qr").innerHTML="";
+ renderAll();renderCart();modeChange();alert("बिल सेव हो गया।");
 }
-function showBill(b){
- const store=db.settings.storeName||'Maa Vashnu General Store';
- el('billArea').innerHTML=`<h2>${safe(store)}</h2>
- <p>बिल नंबर: ${safe(b.id)}<br>तारीख: ${new Date(b.date).toLocaleString('hi-IN')}<br>ग्राहक: ${safe(b.customer)}<br>मोबाइल: ${safe(b.phone||'-')}</p>
- <div class="tablewrap"><table><tr><th>नाम</th><th>Qty</th><th>रेट</th><th>कुल</th></tr>
- ${b.items.map(x=>`<tr><td>${safe(x.name)}</td><td>${x.qty} ${safe(x.unit)}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('')}
- </table></div>
- <h3>कुल: ${money(b.total)}</h3>
- Cash: ${money(b.cash)}<br>UPI: ${money(b.upi)}<br>कुल मिला: ${money(b.paid)}<br>
- <b>बाकी उधार: ${money(b.due)}</b><p>धन्यवाद! फिर आइए।</p>
- <button class="noPrint" onclick="window.print()">🖨️ बिल प्रिंट करें</button>
- <button class="noPrint" onclick="shareBill('${b.id}')">WhatsApp पर भेजें</button>`;
+function showReceipt(b){
+ E("receipt").innerHTML=`<b>${safe(db.settings.storeName)}</b><br>Bill #${b.number}<br>${new Date(b.date).toLocaleString()}<br>
+ ग्राहक: ${safe(b.customer)}<hr>
+ ${b.items.map(x=>`${safe(x.name)} — ${x.qty} ${x.unit} × ₹${fmt(x.price)} = ₹${fmt(x.total)}`).join("<br>")}
+ <hr><b>कुल ₹${fmt(b.total)}</b><br>Cash ₹${fmt(b.cash)}<br>UPI ₹${fmt(b.upi)}<br>
+ <b>उधार ₹${fmt(b.due)}</b><br>${safe(b.note||"")}`;
 }
-function shareBill(id){
- const b=db.bills.find(x=>x.id===id);if(!b)return;
- const lines=b.items.map(x=>`${x.name} x ${x.qty} = ${money(x.qty*x.price)}`).join('\n');
- const msg=`${db.settings.storeName}\nबिल: ${b.id}\nग्राहक: ${b.customer}\n${lines}\nकुल: ${money(b.total)}\nCash: ${money(b.cash)}\nUPI: ${money(b.upi)}\nबाकी उधार: ${money(b.due)}\nधन्यवाद!`;
- const number=(b.phone||db.settings.whatsapp||'').replace(/\D/g,'');
- const url='https://wa.me/'+number+'?text='+encodeURIComponent(msg);
- window.open(url,'_blank');
+function printBill(){if(!lastBill)return alert("पहले बिल सेव करें।");window.print()}
+function shareBill(){
+ if(!lastBill)return alert("पहले बिल सेव करें।");
+ let b=lastBill;
+ let msg=db.settings.storeName+"\nBill #"+b.number+"\nग्राहक: "+b.customer+"\n"+
+ b.items.map(x=>x.name+" "+x.qty+" "+x.unit+" = ₹"+fmt(x.total)).join("\n")+
+ "\nकुल ₹"+fmt(b.total)+"\nCash ₹"+fmt(b.cash)+"\nUPI ₹"+fmt(b.upi)+"\nउधार ₹"+fmt(b.due);
+ let ph=(b.mobile||"").replace(/\D/g,"");
+ window.open("https://wa.me/"+(ph.length===10?"91"+ph:ph)+"?text="+encodeURIComponent(msg),"_blank");
 }
 function renderInventory(){
- el('stockProduct').innerHTML=db.products.map(p=>`<option value="${p.id}">${safe(p.name)} (स्टॉक ${p.stock})</option>`).join('');
- el('inventoryList').innerHTML=db.products.map(p=>{
-  const low=Number(p.stock)<=Number(p.low);
-  const expired=p.expiry&&new Date(p.expiry+'T23:59:59')<new Date();
-  const soon=p.expiry&&!expired&&(new Date(p.expiry)-new Date())/86400000<=30;
-  return `<div class="productline"><span><b>${safe(p.name)}</b><br>स्टॉक: ${p.stock} ${safe(p.unit)}<br>
-  Expiry: ${safe(p.expiry||'नहीं डाली')}<br>
-  ${low?'<b class="red">Low Stock!</b> ':''}
-  ${expired?'<b class="red">Expired!</b>':soon?'<b class="red">Expiry 30 दिन में!</b>':''}</span></div>`;
- }).join('')||'कोई प्रोडक्ट नहीं।';
+ E("inventoryList").innerHTML=db.products.map(p=>{
+  let expired=p.expiry&&new Date(p.expiry+"T23:59:59")<new Date();
+  let near=p.expiry&&!expired&&(new Date(p.expiry)-new Date())/86400000<=30;
+  return `<div class="item"><b>${safe(p.name)}</b><br>स्टॉक ${p.stock} ${p.unit} | कम स्टॉक सीमा ${p.min}<br>
+  Expiry: ${p.expiry||"नहीं डाली"}
+  ${p.stock<=p.min?'<b style="color:red"> — कम स्टॉक!</b>':""}
+  ${expired?'<b style="color:red"> — Expired!</b>':near?'<b style="color:#e07800"> — Expiry पास!</b>':""}</div>`;
+ }).join("")||"कोई प्रोडक्ट नहीं।";
+ E("stockProduct").innerHTML=db.products.map(p=>`<option value="${p.id}">${safe(p.name)} (${p.unit})</option>`).join("");
 }
-function stockChange(direction){
- const p=db.products.find(x=>x.id===el('stockProduct').value),qty=Number(el('stockQty').value);
- if(!p||qty<=0)return alert('प्रोडक्ट और सही मात्रा चुनें।');
- if(direction<0&&p.stock<qty)return alert('स्टॉक इतना नहीं है।');
- p.stock+=direction*qty;persist();el('stockQty').value='';renderAll();
+function changeStock(){
+ let p=db.products.find(x=>x.id===E("stockProduct").value),q=+E("stockQty").value;
+ if(!p||q<=0)return alert("सही प्रोडक्ट और मात्रा चुनें।");
+ if(E("stockAction").value==="in")p.stock+=q;
+ else{if(q>p.stock)return alert("स्टॉक इतना नहीं है।");p.stock-=q}
+ save();E("stockQty").value="";renderAll();alert("स्टॉक अपडेट हो गया।");
+}
+function customerBalances(){
+ let map={};
+ db.payments.forEach(p=>{
+  let k=p.mobile||p.customer;
+  if(!map[k])map[k]={name:p.customer,mobile:p.mobile,due:0};
+  map[k].due+=p.type==="udhar"?p.amount:p.type==="repayment"?-p.amount:0;
+ });
+ return map;
 }
 function renderKhata(){
- const q=el('khataSearch').value.toLowerCase();
- const customers=db.customers.filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));
- el('khataList').innerHTML=customers.map(c=>`<div class="productline">
- <span><b>${safe(c.name)}</b><br>${safe(c.phone||'मोबाइल नहीं')}<br>बाकी: <b class="red">${money(c.balance)}</b></span>
- <span><button onclick="repay('${c.id}')">जमा करें</button></span></div>`).join('')||'कोई उधार खाता नहीं।';
- el('historyList').innerHTML=db.history.slice().reverse().map(h=>`<div class="productline"><span>${safe(h.customer)} · ${safe(h.type)}<br>${new Date(h.date).toLocaleString('hi-IN')}</span><b>${money(h.amount)}</b></div>`).join('')||'अभी कोई हिस्ट्री नहीं।';
+ let q=(E("khataSearch")?.value||"").toLowerCase(),map=customerBalances();
+ let arr=Object.entries(map).filter(([k,c])=>(c.name+" "+c.mobile).toLowerCase().includes(q)&&c.due>.001);
+ E("khataList").innerHTML=arr.map(([k,c])=>`<div class="item"><b>${safe(c.name)}</b><br>${safe(c.mobile||"")}<br>बाकी ₹${fmt(c.due)}</div>`).join("")||"कोई बकाया नहीं।";
+ E("repayCustomer").innerHTML=arr.map(([k,c])=>`<option value="${safe(k)}">${safe(c.name)} — ₹${fmt(c.due)}</option>`).join("");
+ E("paymentHistory").innerHTML=db.payments.slice().reverse().map(p=>`<div class="item">${safe(p.customer)} — ₹${fmt(p.amount)} — ${p.type==="repayment"?"जमा ("+safe(p.mode)+")":"उधार"}<br><span class="small">${new Date(p.date).toLocaleString()}</span></div>`).join("")||"अभी कोई हिस्ट्री नहीं।";
 }
-function repay(id){
- const c=db.customers.find(x=>x.id===id);if(!c)return;
- const amount=Number(prompt('कितने रुपये जमा हुए?',c.balance));
- if(!amount||amount<=0||amount>c.balance)return alert('रकम सही डालें।');
- c.balance-=amount;
- db.history.push({id:uid(),customer:c.name,phone:c.phone,type:'भुगतान जमा',amount,date:new Date().toISOString()});
- persist();renderAll();
-}
-function renderReports(){
- const total=
-  persist();renderAll();
+function repay(){
+ let k=E("repayCustomer").value,amount=+E("repayAmount").value;
+ if(!k||amount<=0)return alert("ग्राहक और रकम चुनें।");
+ let c=customerBalances()[k];
+ if(!c||amount>c.due+.001)return alert("जमा रकम बकाया से ज्यादा है।");
+ db.payments.push({id:uid(),customer:c.name,mobile:c.mobile,type:"repayment",amount,mode:E("repayMode").value,date:new Date().toISOString()});
+ save();E("repayAmount").value="";renderAll();alert("किस्त जमा हो गई।");
 }
 function renderReports(){
- const total=db.bills.reduce((s,b)=>s+Number(b.total||0),0);
- const today=new Date().toDateString();
- const todayTotal=db.bills.filter(b=>new Date(b.date).toDateString()===today).reduce((s,b)=>s+Number(b.total||0),0);
- const due=db.customers.reduce((s,c)=>s+Number(c.balance||0),0);
-
- el('rSales').textContent=money(total);
- el('rBills').textContent=db.bills.length;
- el('rDue').textContent=money(due);
- el('rToday').textContent=money(todayTotal);
-
- el('billHistory').innerHTML=db.bills.slice().reverse().map(b=>`
- <div class="productline">
- <span><b>${safe(b.customer)}</b><br>
- ${new Date(b.date).toLocaleString('hi-IN')}<br>
- बिल ${safe(b.id)}</span>
- <span><b>${money(b.total)}</b><br>
- उधार ${money(b.due)}<br>
- <button onclick="showBillById('${b.id}')">देखें</button></span>
- </div>`).join('')||'अभी कोई बिल नहीं।';
+ let today=new Date().toDateString(),m=new Date().getMonth(),y=new Date().getFullYear();
+ let td=db.bills.filter(b=>new Date(b.date).toDateString()===today);
+ let mo=db.bills.filter(b=>new Date(b.date).getMonth()===m&&new Date(b.date).getFullYear()===y);
+ let sum=a=>a.reduce((s,b)=>s+b.total,0);
+ let due=Object.values(customerBalances()).reduce((s,c)=>s+c.due,0);
+ E("reportSummary").innerHTML=`आज के बिल: ${td.length}<br>आज की बिक्री ₹${fmt(sum(td))}<hr>
+ इस महीने के बिल: ${mo.length}<br>इस महीने की बिक्री ₹${fmt(sum(mo))}<hr>कुल उधार बाकी ₹${fmt(due)}`;
+ E("billHistory").innerHTML=db.bills.slice().reverse().map(b=>`<div class="item">Bill #${b.number} — ${safe(b.customer)}<br>₹${fmt(b.total)} | उधार ₹${fmt(b.due)}<br>${new Date(b.date).toLocaleString()}</div>`).join("")||"अभी कोई बिल नहीं।";
 }
-function showBillById(id){
- const b=db.bills.find(x=>x.id===id);
- if(b){
-  tab('billing',document.querySelector('nav button'));
-  showBill(b);
- }
-}
-function saveSettings(){
- db.settings.storeName=el('storeName').value.trim()||'Maa Vashnu General Store';
- db.settings.upiId=el('upiId').value.trim();
- db.settings.upiName=el('upiName').value.trim();
- db.settings.whatsapp=el('whatsapp').value.trim();
- persist();
- alert('सेटिंग सेव हो गई।');
-}
-function loadSettings(){
- el('storeName').value=db.settings.storeName||'';
- el('upiId').value=db.settings.upiId||'';
- el('upiName').value=db.settings.upiName||'';
- el('whatsapp').value=db.settings.whatsapp||'';
-}
-function backup(){
- const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
- const a=document.createElement('a');
- a.href=URL.createObjectURL(blob);
- a.download='MaaVashnu-Backup-'+new Date().toISOString().slice(0,10)+'.json';
- a.click();
- URL.revokeObjectURL(a.href);
-}
-function restore(){
- const file=el('restoreFile').files[0];
- if(!file)return alert('पहले Backup फाइल चुनें।');
- if(!confirm('Restore करने पर वर्तमान v3 डेटा बदल जाएगा। जारी रखें?'))return;
-
- const r=new FileReader();
- r.onload=()=>{
-  try{
-   const x=JSON.parse(r.result);
-   if(!Array.isArray(x.products)||!Array.isArray(x.bills))throw Error();
-   db={...db,...x};
-   persist();
-   renderAll();
-   loadSettings();
-   alert('Backup Restore हो गया।');
-  }catch(e){
-   alert('यह सही Backup फाइल नहीं है।');
-  }
- };
- r.readAsText(file);
-}
-async function startScan(target){
- scannerTarget=target;
-
- if(!('BarcodeDetector' in window)){
-  alert('इस ब्राउज़र में कैमरा बारकोड स्कैन उपलब्ध नहीं है। Chrome में खोलें या बारकोड नंबर खुद टाइप करें।');
-  return;
- }
-
+function renderAll(){renderProducts();renderInventory();renderKhata();renderReports()}
+async function scan(target){
+ if(!("BarcodeDetector" in window))return alert("इस ब्राउज़र में Barcode Scanner उपलब्ध नहीं है। Chrome में कोशिश करें या नंबर खुद डालें।");
+ let stream,video,cancel;
  try{
-  scannerStream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:'environment'}
-  });
-
-  el('scannerBox').style.display='block';
-  el('scannerVideo').srcObject=scannerStream;
-
-  const detector=new BarcodeDetector();
-
-  scannerTimer=setInterval(async()=>{
+  let detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  video=document.createElement("video");video.setAttribute("playsinline","");
+  video.style.cssText="position:fixed;z-index:50;inset:12% 5%;width:90%;height:65%;background:#000;object-fit:contain";
+  document.body.appendChild(video);video.srcObject=stream;await video.play();
+  cancel=document.createElement("button");cancel.textContent="Scanner बंद करें";cancel.className="btn red";
+  cancel.style.cssText="position:fixed;z-index:51;top:82%;left:25%;width:50%";document.body.appendChild(cancel);
+  let stop=()=>{stream.getTracks().forEach(t=>t.stop());video.remove();cancel.remove()};
+  cancel.onclick=stop;
+  async function run(){
+   if(!video.isConnected)return;
    try{
-    const codes=await detector.detect(el('scannerVideo'));
-
+    let codes=await detector.detect(video);
     if(codes.length){
-     const code=codes[0].rawValue;
-     el(scannerTarget).value=code;
-     stopScan();
-
-     if(scannerTarget==='billSearch'){
-      const p=db.products.find(x=>x.barcode===code);
-      if(p)addCart(p.id);
-      else searchBill();
-     }else{
-      const p=db.products.find(x=>x.barcode===code);
-      if(p){
-       editProduct(p.id);
-       alert('यह बारकोड पहले से मौजूद प्रोडक्ट का है।');
-      }
-     }
+     let code=codes[0].rawValue;E(target).value=code;stop();
+     if(target==="billSearch")searchBill();
+     if(target==="pBarcode"){let p=db.products.find(x=>x.barcode===code);if(p){editProduct(p.id);alert("मौजूदा प्रोडक्ट मिला।")}}
+     return;
     }
    }catch(e){}
-  },500);
-
+   requestAnimationFrame(run);
+  }
+  run();
  }catch(e){
-  alert('कैमरा नहीं खुला। कैमरा अनुमति दें और वेबसाइट HTTPS पर खोलें।');
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  video?.remove();cancel?.remove();alert("कैमरा परमिशन दें और वेबसाइट HTTPS पर खोलें।");
  }
 }
-function stopScan(){
- if(scannerTimer)clearInterval(scannerTimer);
- scannerTimer=null;
-
- if(scannerStream){
-  scannerStream.getTracks().forEach(t=>t.stop());
- }
- scannerStream=null;
- el('scannerBox').style.display='none';
+function backup(){
+ let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+ let a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="maa-vashnu-backup.json";a.click();URL.revokeObjectURL(a.href);
 }
-
-load();
-renderAll();
-renderCart();
+function restore(){
+ let f=E("restoreFile").files[0];if(!f)return alert("Backup फाइल चुनें।");
+ let r=new FileReader();
+ r.onload=()=>{
+  try{
+   let d=JSON.parse(r.result);
+   if(!d.products||!d.bills||!d.payments)throw Error();
+   if(!confirm("मौजूदा डेटा बदल जाएगा। जारी रखें?"))return;
+   db=d;save();load();renderAll();renderCart();alert("Backup Restore हो गया।");
+  }catch(e){alert("Backup फाइल सही नहीं है।")}
+ };
+ r.readAsText(f);
+}
+load();renderAll();renderCart();modeChange();
 </script>
 </body>
 </html>
